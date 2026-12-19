@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>모두의악기 리코더</title>
+<meta name="claude:search" content="실제 리코더 운지로 소리를 내고 배우는 모바일 악기 앱. 구멍을 눌러 운지를 만들거나 카메라로 두 손을 인식해 연주하고, 연습·악보·녹음 기능을 쓴다. 청록색 무대 위에 상아색 리코더가 크게 보이는 가상 리코더(air recorder)이다.">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--deep:#0c4552;--deep2:#08333d;--ink:#10262b;--bg:#fff;--soft:#eaf3f3;--line:#c9dcdd;--mut:#4d666b;--hot:#e8452f;--ivory:#f5ecd9;--brown:#5b3526;--on:#fff}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-height:44px;border-radius:10px;padding:8px 16px;background:var(--soft);font-weight:600}
+button:focus-visible,select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}button.p{background:var(--hot);color:#fff}button.g{background:rgba(255,255,255,.16);color:#fff}
+header{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 16px 8px;color:#fff}header b{font-size:19px;margin-right:auto}header button{padding:4px 12px;font-size:14px}
+main{flex:1;min-height:0;position:relative}section{position:absolute;inset:0;overflow:auto;display:none}section.on{display:flex;flex-direction:column}
+.page{background:var(--bg);padding:20px max(16px,calc(50vw - 380px)) 32px;gap:14px}.page h1{font-size:30px;line-height:1.1;margin:0}.page h2{font-size:19px;margin:12px 0 0}.page p{margin:0;max-width:60ch}
+nav{display:flex;background:#fff;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;background:none;border-radius:0;padding:10px 2px;font-size:15px;color:var(--mut);border-top:3px solid transparent}nav button[aria-current=true]{color:var(--deep);border-color:var(--hot);font-weight:700}
+#stage{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--deep2)}#cv{position:absolute;inset:0;width:100%;height:100%;}
+#pad{position:absolute;inset:0;display:grid;place-items:center}#pad svg{height:100%;max-width:100%;touch-action:manipulation;user-select:none}
+#big{position:absolute;left:16px;top:12px;color:#fff;pointer-events:none;text-shadow:0 1px 8px #002}#big b{display:block;font-size:clamp(38px,11vw,64px);line-height:1.05}#big span{font-size:16px}
+#msg{position:absolute;left:12px;right:12px;bottom:10px;background:#fff;border-radius:12px;padding:10px 14px;font-weight:600;font-size:15px}#msg:empty{display:none}
+#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;flex-wrap:wrap;color:#fff}#bar button{flex:1 1 auto}#blow{flex:3 1 150px!important;min-height:56px;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+#meter{height:8px;flex:1 1 100%;background:rgba(255,255,255,.18);border-radius:4px;overflow:hidden}#meter i{display:block;height:100%;width:0;background:#8fe0d2}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>label{flex:1 1 180px}select{min-height:44px;width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff}
+.list{display:grid;gap:8px}.list button{display:flex;justify-content:space-between;gap:12px;text-align:left;align-items:center}.list small{color:var(--mut);font-weight:400}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px}.warn{background:#ffe9e4}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+#task{display:none;background:#fff;padding:10px 14px;gap:12px;align-items:center}#task.on{display:flex}#task{flex-wrap:wrap}#taskc{flex:1 1 100%;max-width:440px}#task svg{display:block;width:100%}#task div{flex:1}#task b{font-size:21px;display:block;line-height:1.2}#task small{color:var(--mut);display:block}#score{display:none;background:#fff;overflow-x:auto}#score.on{display:block}#score svg{display:block;height:104px;width:auto}
+dialog{border:0;border-radius:16px;padding:22px;max-width:min(92vw,460px);color:var(--ink)}dialog::backdrop{background:rgba(4,28,34,.7)}dialog h2{margin:0 0 8px;font-size:23px;line-height:1.2}dialog p{margin:0 0 10px}dialog .row button{flex:1}dialog svg{width:100%;background:var(--soft);border-radius:12px;margin-bottom:10px}
+@media(min-width:800px){#score svg{height:130px}#pad svg{height:96%}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><b>모두의악기</b><button class=g id=sysb>바로크식</button><button class=g id=recb>녹음</button></header>
+<main>
+<section id=play class=on>
+ <div id=task><span id=taskc></span><div><b id=taskn></b><small id=taskt></small></div><button id=taskx>끝내기</button></div>
+ <div id=score></div>
+ <div id=stage><canvas id=cv width=640 height=480 hidden></canvas><video id=vid playsinline muted hidden></video><div id=pad></div><div id=big><b id=bn>도</b><span id=bs></span></div><div id=msg role=status></div></div>
+ <div id=bar><div id=meter><i></i></div><button class=p id=blow>누르는 동안 숨 불기</button><button class=g id=camb>카메라로 연주</button><button class=g id=micb>마이크로 불기</button><button class=g id=calb hidden>자세 보정</button></div>
+</section>
+<section id=practice class=page><h1>연습</h1><p>정확한 운지로 소리를 내면 다음으로 넘어갑니다.</p><div class=list id=lessons></div><h2>자주 막히는 전환</h2><div id=weak class=list></div></section>
+<section id=songs class=page><h1>악보</h1><div class=row><label>방식<select id=smode><option value=wait>맞을 때까지 기다리기</option><option value=tempo>박자에 맞춰 연주(점수)</option></select></label><label>빠르기<select id=tempo><option>60</option><option selected>80</option><option>100</option><option>120</option></select></label><label>반주<select id=back><option value=1>화음 반주</option><option value=click>메트로놈만</option><option value=0>없음</option></select></label></div><div class=list id=songl></div><p><small>모두 저작권 보호 기간이 끝난 곡입니다. 반주는 박자에 맞춰 연주할 때 나오고, 멜로디는 들려주지 않습니다.</small></p></section>
+<section id=mine class=page><h1>내 연주</h1><div id=recs class=list></div></section>
+<section id=set class=page><h1>설정</h1>
+ <div class=row><label>운지 방식<select id=s_sys><option value=baroque>바로크식 (영국식)</option><option value=german>독일식 (저먼식)</option></select></label><label>카메라<select id=s_cam><option value=user>앞 카메라</option><option value=environment>뒤 카메라</option></select></label></div>
+ <div class=row><label>높은 음 엄지<select id=s_assist><option value=0>실제 운지: 엄지를 조금만 열기</option><option value=1>보조: 엄지를 활짝 열어도 인정</option></select></label><label>비브라토<select id=s_vib><option value=0>숨으로 직접 (기본)</option><option value=1>자동으로 넣기</option></select></label></div>
+ <div class=row><button id=b_cal>자세 전체 보정 (약 40초)</button><button id=b_quick>간편 재보정 (3초)</button><button id=b_breath>호흡 보정 (9초)</button></div>
+ <h2>인식 상태</h2><div id=qual></div>
+ <h2>성능</h2><div id=perf class=note>카메라를 켜면 측정값이 나옵니다.</div>
+ <h2>인식 시험</h2><p>화면에 나오는 운지 24개를 짚으면 음별·손가락별 정확도를 실제로 측정합니다.</p><div class=row><button id=b_test>시험 시작</button><button id=b_copy>결과 복사</button></div><div id=testout></div>
+ <h2>개인정보</h2><p>카메라 영상과 마이크 소리는 이 기기 안에서만 처리하고 어디에도 보내지 않습니다. 녹음 파일도 이 브라우저에만 저장됩니다.</p></section>
+</main>
+<nav id=nav><button data-t=play aria-current=true>악기</button><button data-t=practice>연습</button><button data-t=songs>악보</button><button data-t=mine>내 연주</button><button data-t=set>설정</button></nav>
+<dialog id=dlg></dialog>
+<script>
+/* 모두의악기 core — 손 특징 추출, 개인 보정(LDA), 구멍 상태기계, 운지 DB, 음 결정. 브라우저/Node 공용, DOM 의존 없음 */
+(function(root){'use strict';
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(a[0],a[1],a[2]),
+ unit=a=>{const l=len(a)||1e-9;return[a[0]/l,a[1]/l,a[2]/l]},ang=(a,b)=>Math.acos(Math.max(-1,Math.min(1,dot(unit(a),unit(b)))));
+const FG=[[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+/* 한 손 안에서만 좌표를 비교한다. 두 손의 월드 좌표는 원점이 서로 다르므로 절대 섞지 않는다. */
+function palmFrame(p){const f0=sub(p[9],p[0]),f=unit(f0),s0=sub(p[17],p[5]),n=unit(cross(f0,s0)),s=cross(n,f);return{o:p[5],f,s,n,size:(len(f0)+len(sub(p[5],p[0]))+len(sub(p[17],p[0])))/3}}
+const loc=(F,v)=>[dot(v,F.f)/F.size,dot(v,F.s)/F.size,dot(v,F.n)/F.size];
+function fingerFeat(w,im,i){const F=w._F||(w._F=palmFrame(w)),G=im._F||(im._F=imFrame(im)),[a,b,c,d]=FG[i];
+ const P=loc(F,unit(sub(w[b],w[a])).map(x=>x*F.size));
+ return[Math.atan2(P[2],P[0]),P[1],ang(sub(w[b],w[a]),sub(w[c],w[b])),ang(sub(w[c],w[b]),sub(w[d],w[c])),...loc(F,sub(w[d],w[a])),...im2(G,im[d],im[a]),...im2(G,im[c],im[a]),...ctr(G,im,[a,b,c,d,0,5,17])]}
+/* 화면 좌표: 손 크기(21점 퍼짐)로 나눠 거리 영향을 없애고, 손의 2D 기울기를 제거 */
+function imFrame(p){let cx=0,cy=0;const I=[0,1,5,9,13,17];for(const i of I){cx+=p[i][0]/6;cy+=p[i][1]/6}let v=0;for(const i of I)v+=(p[i][0]-cx)**2+(p[i][1]-cy)**2;const s=Math.sqrt(v/6)||1e-6;
+ const dx=(p[5][0]+p[9][0]+p[13][0]+p[17][0])/4-p[0][0],dy=(p[5][1]+p[9][1]+p[13][1]+p[17][1])/4-p[0][1],l=Math.hypot(dx,dy)||1e-6;return{s,c:dx/l,k:dy/l}}
+/* 손바닥 중심 기준 화면 좌표(크기·기울기 정규화) */
+const ctr=(G,p,I)=>{const C=[0,0];for(const i of[0,5,9,13,17]){C[0]+=p[i][0]/5;C[1]+=p[i][1]/5}return I.flatMap(i=>im2(G,p[i],C))};
+const im2=(G,a,b)=>{const x=(a[0]-b[0])/G.s,y=(a[1]-b[1])/G.s;return[x*G.c+y*G.k,-x*G.k+y*G.c]};
+function thumbFeat(w,im){const F=w._F||(w._F=palmFrame(w)),G=im._F||(im._F=imFrame(im));
+ return[ang(sub(w[2],w[1]),sub(w[3],w[2])),ang(sub(w[3],w[2]),sub(w[4],w[3])),...loc(F,sub(w[4],w[5])),...loc(F,sub(w[3],w[5])),...loc(F,sub(w[4],w[6])),...im2(G,im[4],im[5]),...im2(G,im[3],im[5]),...im2(G,im[4],im[8]),...ctr(G,im,[2,3,4,0,5,17])]}
+/* 엄지 가림 추정: 화면에서 엄지 끝이 다른 손가락 마디 위에 겹치고, 그 마디보다 카메라에서 멀면 가려진 것으로 본다 */
+function thumbOccluded(im,other){const t=im[4];const G=im._F||(im._F=imFrame(im)),r=G.s*.28;let best=0;
+ const chk=(p,hz)=>{for(const g of FG)for(let i=0;i<3;i++){const a=p[g[i]],b=p[g[i+1]],dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((t[0]-a[0])*dx+(t[1]-a[1])*dy)/(dx*dx+dy*dy+1e-9)));
+  const q=Math.hypot(t[0]-a[0]-u*dx,t[1]-a[1]-u*dy);if(q<r&&(hz||t[2]>a[2]+u*(b[2]-a[2])))best=Math.max(best,1-q/r)}};chk(im,false);if(other)chk(other,true);return best}
+/* 픽셀 종횡비 보정한 화면 좌표 */
+const px=(lm,asp)=>lm.map(a=>Array.isArray(a)?[a[0]*asp,a[1],a[2]*asp]:[a.x*asp,a.y,a.z*asp]);
+const wd=lm=>lm.map(a=>Array.isArray(a)?a.slice():[a.x,a.y,a.z]);
+
+/* 왼손/오른손 배정: 모델의 좌우 라벨은 겹친 손에서 자주 뒤집히므로, 리코더 자세(왼손이 입 쪽=위)와 직전 위치로 정한다 */
+class HandAssigner{constructor(){this.l=null;this.r=null;this.t=0}
+ c(p){let x=0,y=0;for(const i of[0,5,9,13,17]){x+=p[i][0]/5;y+=p[i][1]/5}return[x,y]}
+ assign(H,t){const C=H.map(h=>this.c(h.im));const D=(a,b)=>a&&b?Math.hypot(a[0]-b[0],a[1]-b[1]):9;let L=null,R=null;const fresh=t-this.t<500;
+  if(H.length>=2){const S=H[0].im._F||(H[0].im._F=imFrame(H[0].im));if(D(C[0],C[1])<S.s*.35){/* 같은 손을 두 번 잡은 경우 */const i=D(C[0],this.l)<D(C[0],this.r)?0:1;if(i===0)L=H[0];else R=H[0]}
+   else{let a=C[0][1]<=C[1][1]?0:1;if(fresh&&this.l&&this.r){const keep=D(C[0],this.l)+D(C[1],this.r),sw=D(C[1],this.l)+D(C[0],this.r);if(Math.abs(C[0][1]-C[1][1])<S.s*.5)a=keep<=sw?0:1}L=H[a];R=H[1-a];}}
+  else if(H.length===1&&fresh){if(D(C[0],this.l)<D(C[0],this.r))L=H[0];else R=H[0]}
+  if(L){this.l=this.c(L.im);this.t=t}if(R){this.r=this.c(R.im);this.t=t}return{L,R}}}
+
+function features(L,R){const o=Array(8).fill(null);if(L){o[0]=thumbFeat(L.w,L.im);for(let i=0;i<3;i++)o[i+1]=fingerFeat(L.w,L.im,i)}if(R)for(let i=0;i<4;i++)o[i+4]=fingerFeat(R.w,R.im,i);return o}
+
+/* 선형대수: 대칭 양정치 풀이 */
+function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(M[k][i])>Math.abs(M[p][i]))p=k;[M[i],M[p]]=[M[p],M[i]];const d=M[i][i]||1e-12;for(let k=i+1;k<n;k++){const f=M[k][i]/d;if(f)for(let j=i;j<=n;j++)M[k][j]-=f*M[i][j]}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=M[i][n];for(let j=i+1;j<n;j++)s-=M[i][j]*x[j];x[i]=s/(M[i][i]||1e-12)}return x}
+const mean=(X,d)=>{const m=Array(d).fill(0);for(const x of X)for(let i=0;i<d;i++)m[i]+=x[i]/X.length;return m};
+/* 공유 공분산 가우시안 분류기(LDA). 특징을 표준화하고, 적은 보정 샘플에 맞춰 Ledoit–Wolf 방식으로 공분산을 안정화한다. classes: {값:[특징벡터…]} */
+function trainHole(classes){const ks=Object.keys(classes).filter(k=>classes[k].length>=4).sort((a,b)=>a-b);if(ks.length<2)return null;const d=classes[ks[0]][0].length,mu={},Z=[];let N=0;
+ for(const k of ks){mu[k]=mean(classes[k],d);for(const x of classes[k]){Z.push(x.map((v,i)=>v-mu[k][i]));N++}}
+ const sd=Array(d).fill(0);for(const z of Z)for(let i=0;i<d;i++)sd[i]+=z[i]*z[i]/N;for(let i=0;i<d;i++)sd[i]=Math.sqrt(sd[i])+1e-4;for(const z of Z)for(let i=0;i<d;i++)z[i]/=sd[i];
+ const S=Array.from({length:d},()=>Array(d).fill(0));for(const z of Z)for(let i=0;i<d;i++)for(let j=0;j<=i;j++)S[i][j]+=z[i]*z[j]/N;let m=0;for(let i=0;i<d;i++){m+=S[i][i]/d;for(let j=0;j<i;j++)S[j][i]=S[i][j]}
+ let d2=0,b2=0;for(let i=0;i<d;i++)for(let j=0;j<d;j++)d2+=(S[i][j]-(i===j?m:0))**2;for(const z of Z){let q=0;for(let i=0;i<d;i++)for(let j=0;j<d;j++)q+=(z[i]*z[j]-S[i][j])**2;b2+=q/N/N}
+ const sh=Math.max(.02,Math.min(1,b2/(d2||1)));for(let i=0;i<d;i++)for(let j=0;j<d;j++)S[i][j]=S[i][j]*(1-sh)+(i===j?sh*m+.01:0);
+ const w={},c={};for(const k of ks){const u=mu[k].map((v,i)=>v/sd[i]);const a=solve(S,u);c[k]=-.5*dotN(a,u);w[k]=a.map((v,i)=>v/sd[i])}
+ const sep={};for(let a=0;a<ks.length;a++)for(let b=a+1;b<ks.length;b++){const dm=mu[ks[a]].map((x,i)=>(x-mu[ks[b]][i])/sd[i]);sep[ks[a]+'|'+ks[b]]=Math.sqrt(dotN(dm,solve(S,dm)))}
+ return{ks,w,c,sep,mu,dv:sd.map(v=>v*v)}}
+const TEMP=1.5;const dotN=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+/* 사후확률과 새로움(보정 때 본 적 없는 자세인 정도) */
+function scoreHole(m,x){if(m.shift)x=x.map((v,i)=>v+m.shift[i]);const t=m.T||TEMP,s=m.ks.map(k=>(dotN(m.w[k],x)+m.c[k])/t),mx=Math.max(...s);let z=0;const e=s.map(v=>Math.exp(v-mx));for(const v of e)z+=v;const p={};m.ks.forEach((k,i)=>p[k]=e[i]/z);
+ let nov=1e9;for(const k of m.ks){let q=0;for(let i=0;i<x.length;i++)q+=(x[i]-m.mu[k][i])**2/m.dv[i];nov=Math.min(nov,Math.sqrt(q/x.length))}return{p,nov}}
+/* 보정 샘플: [{state:[8], feat:[8]}] → 사용자 모델 */
+function calibrate(samples,o={}){const holes=[];for(let h=0;h<8;h++){const c={};for(const s of samples){if(!s.feat[h])continue;if(h===0&&o.noHalf&&s.state[0]===.5)continue;const k=String(s.state[h]);(c[k]=c[k]||[]).push(s.feat[h])}holes[h]=trainHole(c)}return{v:1,holes}}
+/* 간편 재보정: 모든 구멍을 막은 자세의 평균이 예전 보정과 어긋난 만큼 옮긴다 */
+function reshift(model,feats){model.holes.forEach((m,h)=>{const X=feats.map(f=>f[h]).filter(Boolean);if(!m||!m.mu['1']||X.length<4)return;const a=mean(X,X[0].length);m.shift=a.map((v,i)=>m.mu['1'][i]-v)});return model}
+/* 분리도 d' → 사용자에게 보여줄 품질 */
+const quality=m=>m.holes.map((h,i)=>!h?null:i?{open:h.sep['0|1']??0}:{open:h.sep['0|1']??0,half:h.sep['0.5|1']??0,halfOpen:h.sep['0|0.5']??0});
+
+/* 구멍 하나의 상태기계. 바뀌기 전 확률은 높게, 유지할 때는 낮게 요구(히스테리시스) */
+class Hole{constructor(i){this.i=i;this.reset()}
+ reset(){this.state=null;this.prev=null;this.conf=0;this.changedAt=0;this.seenAt=-1e9;this.part=0;this.cand=null;this.n=0}
+ update(sc,t,o){const st=this;if(!sc||sc.nov>o.maxNov){st.conf=0;if(t-st.seenAt>o.holdMs&&st.state!==null){st.prev=st.state;st.state=null;st.changedAt=t}return}
+  let k=null,b=0;for(const a in sc.p)if(sc.p[a]>b){b=sc.p[a];k=a}st.part=1-Object.entries(sc.p).reduce((s,[a,p])=>s+a*p,0);const v=+k;st.conf=b;
+  if(b<o.low){if(t-st.seenAt>o.holdMs&&st.state!==null){st.prev=st.state;st.state=null;st.changedAt=t}return}st.seenAt=t;
+  if(v===st.state){st.cand=null;return}
+  if(b<(st.state===null?o.low:o.switchP)){return}
+  st.n=st.cand===v?st.n+1:1;st.cand=v;const need=b>o.sure?1:2;if(st.n>=need){st.prev=st.state;st.state=v;st.changedAt=t;st.cand=null}}}
+const OPT={maxNov:12,holdMs:110,low:.55,switchP:.7,sure:.9};
+
+/* ── 운지 DB ── 0엄지 1–7, 값: 1 막음, h 반개방. 근거: Dolmetsch C-recorder chart(바로크), Woodwind Fingering Guide rec_bas_1~3(영국/독일식).
+   midi = 실제 울리는 음(소프라노는 기보보다 한 옥타브 위). cam:false = 6·7번 이중구멍의 한쪽만 막는 운지라 카메라 한 대로는 구별하지 않는다. */
+const K=['C4','C#4','D4','D#4','E4','F4','F#4','G4','G#4','A4','A#4','B4','C5','C#5','D5','D#5','E5','F5','F#5','G5','G#5','A5','A#5','B5','C6','C#6','D6'];
+const BQ={'C4':['11111111'],'C#4':['1111111h'],'D4':['11111110'],'D#4':['111111h0'],'E4':['11111100'],'F4':['11111011'],'F#4':['11110110'],'G4':['11110000'],'G#4':['111011h0','11101110'],'A4':['11100000'],'A#4':['11011000'],'B4':['11000000','10110000'],'C5':['10100000'],'C#5':['01100000'],'D5':['00100000'],'D#5':['00111110'],'E5':['h1111100'],'F5':['h1111010'],'F#5':['h1110100'],'G5':['h1110000'],'G#5':['h1101000'],'A5':['h1100000'],'A#5':['h1100110','h1101110'],'B5':['h1101100'],'C6':['h1001100'],'D6':['h1011010']};
+const GM={...BQ,'F4':['11111000'],'F#4':['11110111'],'G#4':['11101100'],'F5':['h1111000'],'F#5':['h1110101']};
+const DB={baroque:BQ,german:GM};const midiOf=n=>72+K.indexOf(n);
+const KO={C:'도',D:'레',E:'미',F:'파',G:'솔',A:'라',B:'시'};const koName=n=>{const m=/([A-G])(#?)(\d)/.exec(n);return(m[3]>=6?'아주 높은 ':m[3]>=5?'높은 ':'')+KO[m[1]]+(m[2]?'♯':'')};
+const IDX={};for(const s in DB){IDX[s]={};for(const n in DB[s])DB[s][n].forEach((f,i)=>{IDX[s][f]={note:n,alt:i>0}})}
+const key=st=>st.map(v=>v===1?'1':v===0?'0':v===.5?'h':'?').join('');
+/* 정확히 일치하는 운지만 음이 된다. 비슷한 음으로 고쳐 주지 않는다. */
+const lookup=(sys,st)=>IDX[sys][key(st)]||null;
+/* 보조(기본 꺼짐): 엄지 반개방을 구별하기 어려운 카메라 위치에서 '활짝 연 엄지'를 반개방으로 읽는다. 실제 운지와 겹치면(높은 라/도♯) 적용하지 않는다. */
+const lookupAssist=(sys,st)=>{const a=lookup(sys,st);if(a||st[0]!==0)return a;const b=lookup(sys,[.5,...st.slice(1)]);return b&&{...b,assist:true}};
+const camPlayable=f=>!/h/.test(f.slice(1));
+
+/* 음 결정: 여러 손가락이 함께 움직일 때 생기는 중간음을 억제. 가장 최근에 움직인 구멍 이후 settle ms 안정되면 확정 */
+class NoteDecider{constructor(){this.cur=null;this.k='';this.t=0}
+ update(sys,st,t,settle,assist){const k=key(st);if(k!==this.k){this.k=k;this.t=t}if(t-this.t>=settle||this.cur===null){const f=(assist?lookupAssist:lookup)(sys,st);this.cur=k.includes('?')?{unknown:true,key:k}:f?{...f,key:k}:{invalid:true,key:k}}return this.cur}}
+
+/* 손 → 구멍 → 음 전체 경로 */
+class Fingering{constructor(model,o){this.o={...OPT,...o};this.model=model;this.h=Array.from({length:8},(_,i)=>new Hole(i));this.as=new HandAssigner();this.nd=new NoteDecider()}
+ step(hands,t,sys='baroque',settle=0){const{L,R}=this.as.assign(hands,t),f=features(L,R);this.f=f;this.L=L;this.R=R;this.occ=L?thumbOccluded(L.im,R&&R.im):1;
+  this.h.forEach((h,i)=>h.update(f[i]&&this.model?.holes[i]?(this['s'+i]=scoreHole(this.model.holes[i],f[i])):null,t,i===0&&this.occ>.3?{...this.o,low:.8,switchP:.85}:this.o));return{state:this.h.map(h=>h.state),note:this.nd.update(sys,this.h.map(h=>h.state),t,settle,this.o.assist)}}}
+
+/* 학습 피드백: 사용자의 실수와 인식 실패를 구분 */
+const FN=['왼손 엄지','왼손 검지','왼손 중지','왼손 약지','오른손 검지','오른손 중지','오른손 약지','오른손 새끼손가락'];
+function advise(target,st){const out=[];for(let i=0;i<8;i++){const w=target[i]==='h'?.5:+target[i];if(st[i]===null){out.push({i,kind:'unseen',t:FN[i]+(i?'가':'가')+' 카메라에 잘 보이지 않아요'});continue}if(st[i]===w)continue;
+  out.push({i,kind:'finger',t:i===0?(w===1?'왼손 엄지로 뒷구멍을 완전히 막아 주세요':w===.5?(st[0]===1?'왼손 엄지를 조금만 열어 주세요':'왼손 엄지를 조금 더 막아 주세요'):'왼손 엄지를 떼어 주세요'):FN[i]+(/가락$/.test(FN[i])?'을 ':'를 ')+(w===1?'내려 구멍을 막아 주세요':'들어 주세요')})}return out}
+const api={palmFrame,fingerFeat,thumbFeat,thumbOccluded,px,wd,HandAssigner,features,calibrate,reshift,imFrame,trainHole,scoreHole,quality,Hole,OPT,K,DB,midiOf,koName,key,lookup,lookupAssist,camPlayable,NoteDecider,Fingering,advise,FN};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MODU=api;
+})(typeof self!=='undefined'?self:this);
+</script>
+<script>const WORKLET="/* 모두의악기 AudioWorklet — 리코더 합성(물리 특성 기반, 녹음 샘플 없음) + 호흡 판정. 한 스레드에서 처리해 지연을 줄인다. */\nclass ModuRecorder extends AudioWorkletProcessor{\nconstructor(){super();const sr=sampleRate;this.sr=sr;this.src='auto';this.manual=0;this.vs=[this.voice(),this.voice()];this.a=0;this.env=0;this.kind='off';this.f=0;this.vib=0;this.chiff=0;this.lastNote=0;\n // 호흡 분석\n this.D=Math.max(1,Math.round(sr/12000));this.ds=sr/this.D;this.buf=new Float32Array(320);this.n=0;this.acc=0;this.k=0;this.hop=0;this.hpE=0;this.totE=0;this.rawE=0;this.resE=0;this.lp=0;this.lp2=0;this.comb=new Float32Array(4096);this.ci=0;this.dc=0;\n this.det={floor:-70,on:false,up:0,dn:0,lvl:0,db:-90,r:0,bright:0,peak:-90,dipT:-1,age:0};this.cal={margin:12,top:30,bMin:0.02,floor:null};this.rep=0;\n this.port.onmessage=e=>{const m=e.data;if(m.t==='note'){this.setNote(m)}else if(m.t==='src')this.src=m.v;else if(m.t==='manual'){if(m.v&&!this.manual)this.chiff=1;this.manual=m.v}else if(m.t==='cal')Object.assign(this.cal,m.v);else if(m.t==='vib')this.vibOn=m.v}}\nvoice(){return{f:0,ph:0,g:0,tg:0,air:0,n1:[0,0],n2:[0,0],h:Array(8).fill(0)}}\nsetNote(m){if(m.kind===this.kind&&Math.abs((m.f||0)-this.f)<.01)return;const was=this.kind;this.kind=m.kind;this.f=m.f||0;this.vs[this.a].tg=0;this.a^=1;const v=this.vs[this.a];if(m.kind==='note'){v.f=m.f;v.air=0;v.tg=1}else if(m.kind==='air'){v.f=700;v.air=1;v.tg=1}else v.tg=0;\n if(was==='off')this.chiff=1;else if(m.kind==='note')this.chiff=Math.max(this.chiff,.18)}\n/* 5ms마다: 세기(dB), 주기성(사람 목소리/악기음은 높고 숨은 낮음), 고역 비율 */\nanalyse(){const N=256,b=this.buf,x=this._x||(this._x=new Float32Array(N));let e=0;for(let i=0;i<N;i++){x[i]=b[(this.n-N+i+640)%320];e+=x[i]*x[i]}\n const db=10*Math.log10(e/N+1e-10);let best=0;const lo=Math.floor(this.ds/700),hi=Math.min(150,Math.floor(this.ds/85));for(let L=lo;L<=hi;L++){let s=0,e1=0,e2=0;for(let i=0;i<N-L;i+=1){s+=x[i]*x[i+L];e1+=x[i]*x[i];e2+=x[i+L]*x[i+L]}const r=s/Math.sqrt(e1*e2+1e-12);/* 저역 잡음의 짧은 지연 상관 제외: 첫 골 이후 봉우리만 */if(r<.1)this._dip=1;if(this._dip&&r>best)best=r}this._dip=0;\n const d=this.det;d.db=db;d.r+=.5*(best-d.r);d.bright=this.hpE/(this.totE+1e-12);this.hpE*=.3;this.totE*=.3;\n const fl=Math.max(-72,this.cal.floor??d.floor);if(this.cal.floor==null){if(db<d.floor)d.floor+=.2*(db-d.floor);else if(!d.on)d.floor+=.004*(db-d.floor)}\n d.self=10*Math.log10((this.resE+1e-12)/(this.rawE+1e-12));this.resE*=.3;this.rawE*=.3;const voiced=d.r>.62,over=db-fl,ok=over>this.cal.margin&&!voiced&&d.bright>this.cal.bMin&&d.self>-16;\n if(ok){d.up++;d.dn=0}else{d.dn++;if(over<this.cal.margin-4||voiced)d.up=0}\n if(!d.on&&d.up>=3){d.on=true;d.peak=db;d.age=0;this.chiff=1;this.port.postMessage({t:'onset',at:currentTime})}\n if(d.on&&(d.dn>=(voiced?5:4))){d.on=false;d.up=0;this.port.postMessage({t:'offset',at:currentTime})}\n if(d.on){d.age++;if(db<d.peak-9&&d.dipT<0)d.dipT=0;if(d.dipT>=0){d.dipT++;if(db>d.peak-4){this.chiff=1;this.env*=.25;d.dipT=-1;this.port.postMessage({t:'tongue',at:currentTime})}else if(d.dipT>24){d.dipT=-1;d.peak=db}}d.peak+=.03*(db-d.peak)}else d.dipT=-1;\n const t=d.on?Math.max(.12,Math.min(1,(over-this.cal.margin*.6)/this.cal.top)):0;d.lvl+=(t>d.lvl?.5:.35)*(t-d.lvl);\n if(++this.rep>=8){this.rep=0;this.port.postMessage({t:'breath',lvl:d.lvl,on:d.on,db:d.db,fl,r:d.r,bright:d.bright})}}\ninput(x){const D=this.D,per=this.kind==='note'&&this.env>.02?this.sr/this.vs[this.a].f:0;for(let i=0;i<x.length;i++){let s=x[i];this.dc+=.002*(s-this.dc);s-=this.dc;\n /* 스피커로 새어 나온 자기 소리 제거: 현재 음의 주기만큼 늦춘 신호를 빼면 그 음의 배음이 모두 상쇄된다 */\n this.comb[this.ci&4095]=s;let y=s;if(per){const p=this.ci-per,k=Math.floor(p),u=p-k;y=.7*(s-(this.comb[k&4095]*(1-u)+this.comb[(k+1)&4095]*u))}this.ci++;\n this.lp+=.25*(y-this.lp);const hp=y-this.lp;this.hpE+=hp*hp;this.totE+=y*y;this.rawE+=s*s;this.resE+=y*y;this.lp2+=.45*(y-this.lp2);this.acc+=this.lp2;if(++this.k===D){this.k=0;this.buf[this.n]=this.acc/D;this.acc=0;this.n=(this.n+1)%320;if(++this.hop>=64){this.hop=0;this.analyse()}}}}\nprocess(inp,out){const x=inp[0]&&inp[0][0];if(x)this.input(x);const o=out[0][0],sr=this.sr,P=2*Math.PI;\n const b=this.src==='mic'?this.det.lvl:this.src==='manual'?this.manual*.62:(this.kind==='off'?0:.6);\n const up=1-Math.exp(-1/(sr*.012)),dn=1-Math.exp(-1/(sr*.022)),xf=1-Math.exp(-1/(sr*.005));\n const cents=b>0?(b-.6)*28:0,va=this.vibOn?.5:0;this.vib+=P*5.2*o.length/sr;const bend=Math.pow(2,(cents+Math.sin(this.vib)*va*9)/1200);\n for(let q=0;q<2;q++){const v=this.vs[q];if(!v.f)continue;const reg=Math.min(1,Math.max(0,Math.log2(v.f/523)/2.2));/* 0=낮은 도, 1=최고음 */\n  const br=.35+.9*b;const H=[1,(.17-.12*reg)*br,(.20-.16*reg)*br,(.035-.025*reg)*br,(.045-.04*reg)*br*br,.010*(1-reg)*br*br,.012*(1-reg)*br*br,.004*(1-reg)*br*br];\n  for(let i=0;i<8;i++){v.h[i]+=.08*(H[i]*(1+.03*(Math.random()*2-1))-v.h[i]);if(v.f*(i+1)>sr*.45)v.h[i]=0}\n  v.w=P*v.f*bend/sr;v.c1=2*.993*Math.cos(v.w);v.c2=2*.985*Math.cos(Math.min(3,v.w*2))}\n for(let i=0;i<o.length;i++){this.env+=(b>this.env?up:dn)*(b-this.env);this.chiff*=1-1/(sr*.016);const e=this.env,w=Math.random()*2-1;let s=0;\n  for(let q=0;q<2;q++){const v=this.vs[q];v.g+=xf*(v.tg-v.g);if(v.g<1e-4||!v.f)continue;\n   /* 관 공명으로 색이 입혀진 숨소리 */\n   let y1=w+v.c1*v.n1[0]-.986*v.n1[1];v.n1[1]=v.n1[0];v.n1[0]=y1;let y2=w+v.c2*v.n2[0]-.970*v.n2[1];v.n2[1]=v.n2[0];v.n2[0]=y2;\n   if(v.air){s+=v.g*(y1*.004+w*.035)*e;continue}\n   v.ph+=v.w;if(v.ph>P)v.ph-=P;let t=0;for(let h=0;h<8;h++)t+=v.h[h]*Math.sin(v.ph*(h+1)+h*.7);\n   const ch=this.chiff;s+=v.g*e*(t*(1-.45*ch)+Math.sin(v.ph*2)*ch*.22+y1*(.0035+.022*ch)+y2*(.002+.008*ch)+w*(.004+.03*ch))}\n  o[i]=Math.tanh(s*.75)*.6}\n for(let c=1;c<out[0].length;c++)out[0][c].set(o);return true}}\nregisterProcessor('modu-recorder',ModuRecorder);\n";</script>
+<script>window.MODU_PARTS={"files": {"eng-js": ["eng-js-0.bin"], "eng-loader": ["eng-loader-0.bin"], "eng-wasm": ["eng-wasm-0.bin", "eng-wasm-1.bin"], "eng-model": ["eng-model-0.bin", "eng-model-1.bin", "eng-model-2.bin"]}, "bytes": 12196699}</script><script>
+{const $=i=>document.getElementById(i),M=MODU,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('modu.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('modu.'+k,JSON.stringify(v))}catch{}}};
+const S=Object.assign({sys:'baroque',cam:'user',assist:0,vib:0},store.get('set',{}));let model=store.get('model',null),trans=store.get('trans',{}),bcal=store.get('breath',null);
+const save=()=>store.set('set',S);
+/* ── 소리 ── */
+let ac,node,master,dest,micOn=false,micStream,breath={lvl:0,on:false,db:-90,fl:-70};
+async function audio(){if(ac){if(ac.state!=='running')await ac.resume();return}
+ ac=new AudioContext({latencyHint:'interactive'});const enc='data:text/javascript;charset=utf-8,'+encodeURIComponent(WORKLET);/* 파일로 직접 열면 blob: 주소가 막히는 브라우저가 있어 두 방식을 모두 시도 */
+ try{await ac.audioWorklet.addModule(enc)}catch{try{await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'})))}catch(e){ac.close();ac=null;throw e}}
+ node=new AudioWorkletNode(ac,'modu-recorder',{numberOfInputs:1,outputChannelCount:[1]});master=ac.createGain();master.gain.value=.9;
+ const ir=ac.createBuffer(2,ac.sampleRate*1.1,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<d.length;i++){l+=.35*((Math.random()*2-1)-l);d[i]=l*Math.pow(1-i/d.length,3.2)}}
+ const rv=ac.createConvolver();rv.buffer=ir;const wet=ac.createGain();wet.gain.value=.16;node.connect(master);node.connect(rv).connect(wet).connect(master);master.connect(ac.destination);dest=ac.createMediaStreamDestination();master.connect(dest);
+ node.port.onmessage=e=>{const m=e.data;if(m.t==='breath'){breath=m;if(bcol)bcol.push(m)}else if(m.t==='onset'||m.t==='tongue')onAttack()};
+ node.port.postMessage({t:'src',v:'manual'});node.port.postMessage({t:'vib',v:!!+S.vib});if(bcal)node.port.postMessage({t:'cal',v:bcal});sent='';push()}
+let bcol=null,manual=0,sent='';
+const post=m=>node&&node.port.postMessage(m);
+/* ── 악기 상태 ── */
+let holes=[1,1,1,1,1,1,1,1],note=M.lookup(S.sys,holes),camOn=false,F=null,lastT=0;
+const sounding=()=>(micOn?breath.on:manual>0)&&note&&note.note;
+function push(){const m=!note||note.unknown?{t:'note',kind:'off'}:note.note?{t:'note',kind:'note',f:440*2**((M.midiOf(note.note)-69)/12)}:{t:'note',kind:'air'};const k=JSON.stringify(m);if(k!==sent){sent=k;post(m)}}
+function setNote(n,now=performance.now()){const p=note;note=n;push();if((p&&p.note)!==(n&&n.note)){noteLog.push({t:now,n:n&&n.note});if(noteLog.length>400)noteLog.shift()}}
+let noteLog=[],attacks=[];function onAttack(){attacks.push(performance.now());if(attacks.length>200)attacks.shift()}
+/* ── 리코더 그림 ── */
+const HY=[92,112,146,180,228,262,296,332];
+function tube(w){return`<path d="M${w/2-9} 6q9-7 18 0l4 34h-26z" fill="#5b3526"/><path d="M${w/2-13} 40h26l4 30-1 250 3 34h-38l3-34-1-250z" fill="#f5ecd9"/><path d="M${w/2+6} 40h7l4 30-1 250 3 34h-10z" fill="#dccdae"/><path d="M${w/2-18} 68h36v9h-36zM${w/2-18} 312h36v8h-36zM${w/2-20} 352h40v9h-40z" fill="#5b3526"/><path d="M${w/2-6} 48h12v7l-12 5z" fill="#3a2118"/>`}
+const fillOf=v=>v===1?'#10262b':v===null?'#e8452f':'#fff';
+function rec(st,o={}){const w=o.hit?230:74,c=w/2;let s=`<svg viewBox="0 0 ${w} 368" role="img" aria-label="리코더 운지 ${M.key(st)}">${tube(w)}`;
+ st.forEach((v,i)=>{const x=i?(i===7?c+5:c):c-(o.hit?52:28),y=HY[i],r=o.hit?(i>5?8:9):(i>5?7:8);const bad=o.target&&o.target[i]!==v;
+  if(o.hit)s+=`<g data-h="${i}" style="cursor:pointer" tabindex="0" role="button" aria-label="${M.FN[i]} ${v===1?'막음':v?'반만 막음':'열림'}"><rect x="${i?c-30:c-96}" y="${y-17}" width="${i?110:62}" height="34" fill="transparent"/>`;
+  if(!i)s+=`<path d="M${x+r} ${y}H${c-15}" stroke="${o.hit?'#8fb6bb':'#8aa3a7'}" stroke-dasharray="3 3"/>`;
+  s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${fillOf(v)}" stroke="${bad?'#e8452f':'#10262b'}" stroke-width="${bad?3.5:1.6}"/>`;if(v===.5)s+=`<path d="M${x-r} ${y}a${r} ${r} 0 0 0 ${2*r} 0z" fill="#10262b"/>`;
+  if(o.hit)s+=`<text x="${i?c+32:x}" y="${i?y+4.5:y+25}" font-size="11.5" fill="#d8ecee" ${i?'':'text-anchor="middle"'}>${['왼손 엄지 (뒤)','왼손 검지','왼손 중지','왼손 약지','오른손 검지','오른손 중지','오른손 약지','오른손 새끼'][i]}</text></g>`});return s+'</svg>'}
+const dots=st=>`<svg viewBox="0 0 326 62" role="img" aria-label="운지 ${M.key(st)}"><path d="M54 4v52M190 12v36" stroke="#c9dcdd" stroke-width="2"/>${st.map((v,i)=>{const x=[24,82,122,162,216,252,286,314][i]-(i>5?2:0),r=i>5?12:14.5;return`<circle cx="${x}" cy="20" r="${r}" fill="${v===1?'#10262b':'#fff'}" stroke="#10262b" stroke-width="2"/>${v===.5?`<path d="M${x-r} 20a${r} ${r} 0 0 0 ${2*r} 0z" fill="#10262b"/>`:''}<text x="${x}" y="54" font-size="13" text-anchor="middle" fill="#4d666b">${['엄지','검지','중지','약지','검지','중지','약지','새끼'][i]}</text>`}).join('')}</svg>`;
+const toSt=f=>[...f].map(c=>c==='h'?.5:+c);
+function drawPad(){if(camOn)return;$('pad').innerHTML=rec(holes,{hit:1,target:task&&task.target})}
+$('pad').onclick=e=>{const g=e.target.closest('[data-h]');if(g)tap(+g.dataset.h)};$('pad').onkeydown=e=>{if(e.key==='Enter'){const g=e.target.closest('[data-h]');if(g)tap(+g.dataset.h)}};
+function tap(i){const half=i===0||i>5;holes=holes.slice();holes[i]=holes[i]===1?(half?.5:0):holes[i]===.5?0:1;setNote(M.lookup(S.sys,holes)||{invalid:true});drawPad();ui()}
+/* ── 숨 ── */
+const bl=$('blow');const dn=async e=>{e.preventDefault();manual=1;try{await audio()}catch(x){return say('이 브라우저에서는 소리를 낼 수 없어요. 최신 Chrome이나 Safari로 열어 주세요.')}if(!manual)return;if(micOn)setMic(false);post({t:'manual',v:1});onAttack();ui()},upx=()=>{manual=0;post({t:'manual',v:0});ui()};
+bl.onpointerdown=e=>{try{bl.setPointerCapture(e.pointerId)}catch{}dn(e)};bl.onpointerup=bl.onpointercancel=upx;bl.oncontextmenu=e=>e.preventDefault();
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!/SELECT|INPUT/.test(e.target.tagName)&&$('play').classList.contains('on')){dn(e)}});addEventListener('keyup',e=>{if(e.code==='Space'&&manual)upx()});addEventListener('blur',()=>manual&&upx());
+async function setMic(v){if(!v){micOn=false;micStream?.getTracks().forEach(t=>t.stop());micStream=null;post({t:'src',v:'manual'});$('micb').textContent='마이크로 불기';return false}
+ try{await audio()}catch{say('이 브라우저에서는 소리를 낼 수 없어요. 최신 Chrome이나 Safari로 열어 주세요.');return false}
+ try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});ac.createMediaStreamSource(micStream).connect(node);micStream.getAudioTracks()[0].onended=()=>{setMic(false);say('마이크 연결이 끊겼어요.')};post({t:'src',v:'mic'});micOn=true;$('micb').textContent='마이크 끄기';return true}catch(e){denied('마이크',e);return false}}
+$('micb').onclick=async()=>{if(micOn){await setMic(false)}else if(await setMic(true)&&!bcal)askBreath()};
+function denied(w,e){const no=!navigator.mediaDevices||e&&/policy|NotAllowed/i.test(e.name+e.message)&&self!==top;
+ dialog(`<h2>${w}를 쓸 수 없어요</h2><p>${no?`이 미리보기 화면에서는 ${w}가 막혀 있습니다. 함께 받은 <b>모두의악기.html</b> 파일을 컴퓨터 Chrome으로 열거나 https 주소에 올리면 사용할 수 있어요.`:e&&e.name==='NotFoundError'?`연결된 ${w}를 찾지 못했어요.`:`브라우저 주소창 옆 설정에서 ${w} 권한을 허용한 뒤 다시 눌러 주세요.`}</p><p>그동안 구멍을 눌러 운지를 만들고 아래 버튼으로 소리를 낼 수 있어요.</p>`,[['알겠어요']])}
+/* ── 대화상자 ── */
+function dialog(h,b=[]){const d=$('dlg');return new Promise(r=>{d.innerHTML=h+'<div class=row>'+b.map((x,i)=>`<button class="${x[1]||''}" data-i=${i}>${x[0]}</button>`).join('')+'</div>';let done=0;const fin=v=>{if(done)return;done=1;d.close();r(v)};d.onclick=e=>{const t=e.target.closest('[data-i]');if(t)fin(+t.dataset.i)};d.oncancel=()=>fin(-1);if(d.open)d.close();d.showModal()})}
+let sayT=0,sayM='';const say=(t,ms=4000)=>{sayM=t;sayT=performance.now()+ms;ui()};
+/* ── 카메라 ── */
+let lm,stream,raf=0,perf={n:0,fps:0,inf:0,cap:0,lat:[],lost:0},hands=[],lastFrame=0,view=[640,480];const vid=$('vid'),cv=$('cv'),cx=cv.getContext('2d');
+const PLACE=`<svg viewBox="0 0 400 190" role="img" aria-label="카메라를 왼쪽 앞 책상 위에 두고 위로 기울인 모습"><path d="M0 160h400v30H0z" fill="#c9dcdd"/><circle cx="255" cy="45" r="25" fill="#d9a07c"/><path d="M215 160c0-62 12-84 40-84s46 22 46 84z" fill="#0c4552"/><path d="M236 66 168 124" stroke="#5b3526" stroke-width="12" stroke-linecap="round"/><path d="M231 70 173 120" stroke="#f5ecd9" stroke-width="8" stroke-dasharray="9 4"/><path d="M250 112 208 92M262 140 186 112" stroke="#d9a07c" stroke-width="13" stroke-linecap="round"/><path d="m62 158 18-46 8 3-16 46z" fill="#10262b"/><path d="m84 130 150-92M84 134l128 20" stroke="#e8452f" stroke-dasharray="6 5" stroke-width="2"/><text x="20" y="102" font-size="14" fill="#10262b">휴대폰</text><text x="18" y="180" font-size="13" fill="#10262b">손과 50cm쯤, 비스듬히 위를 보게</text></svg>`;
+$('camb').onclick=()=>camOn?camStop():camStart();
+async function camStart(){if(!navigator.mediaDevices)return denied('카메라');
+ if(await dialog(PLACE+`<h2>카메라는 왼쪽 앞, 낮은 곳에</h2><p>왼손 엄지까지 보여야 운지를 알 수 있어요. 얼굴 정면이 아니라 <b>내 왼쪽 앞 30~50° 방향, 가슴보다 낮은 자리</b>에 세워 주세요.</p><p>두 손이 화면에 크게 들어오면 됩니다.</p>`,[['취소'],['카메라 켜기','p']])!==1)return;
+ try{audio().catch(()=>{});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:S.cam,width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,min:15}}})}catch(e){return denied('카메라',e)}
+ vid.srcObject=stream;await vid.play();stream.getVideoTracks()[0].onended=()=>{camStop();say('카메라 연결이 끊겼어요. 다시 켜 주세요.')};
+ camOn=true;holes=Array(8).fill(null);note={unknown:true};push();$('pad').innerHTML='';cv.hidden=false;$('camb').textContent='카메라 끄기';$('calb').hidden=false;
+ if(!lm){say('손 인식 엔진을 준비하는 중…',6e4);try{lm=await loadMP()}catch(e){camStop();return say('손 인식 엔진을 켜지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',8000)}sayT=0}
+ F=new M.Fingering(model,{assist:+S.assist});loop();if(!model)startCal()}
+function camStop(){camOn=false;cal=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cv.hidden=true;$('camb').textContent='카메라로 연주';$('calb').hidden=true;holes=Array(8).fill(1);setNote(M.lookup(S.sys,holes));drawPad();ui()}
+async function loadMP(){/* 손 인식 엔진과 모델은 파일 안에 들어 있다. 네트워크를 쓰지 않는다. */
+ const PT=window.MODU_PARTS;if(!PT&&!document.getElementById('eng-model'))throw Error('no engine');let got=0;const raw=async id=>{if(!PT)return(await fetch('data:application/octet-stream;base64,'+document.getElementById(id).textContent.trim())).blob();/* 주소로 연 경우: 같은 사이트의 조각 파일을 받아 합친다 */
+  return new Blob(await Promise.all(PT.files[id].map(async f=>{const r=await fetch(f);if(!r.ok)throw Error(f+' '+r.status);const c=[],rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);got+=value.length;say('손 인식 엔진을 받는 중… '+Math.min(99,Math.round(100*got/PT.bytes))+'%',6e4)}return new Blob(c)})))};
+ const un=async(id,t)=>{const r=new Response(await raw(id)),s=id==='eng-model'?r.body:r.body.pipeThrough(new DecompressionStream('gzip'));return new Blob([await new Response(s).arrayBuffer()],{type:t})};
+ const[js,ld,wasm,md]=await Promise.all([un('eng-js','text/javascript'),un('eng-loader','text/javascript'),un('eng-wasm','application/wasm'),un('eng-model','application/octet-stream')]);const u=b=>URL.createObjectURL(b);
+ const{HandLandmarker}=await import(u(js));const fs={wasmLoaderPath:u(ld),wasmBinaryPath:u(wasm)},buf=new Uint8Array(await md.arrayBuffer());const mk=d=>HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf.slice(),delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4});
+ try{return await mk(window.MODU_CPU?'CPU':'GPU')}catch{return mk('CPU')}}
+function loop(){if(!camOn)return;if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((n,m)=>{frame(m.captureTime||0);loop()});else requestAnimationFrame(()=>{if(vid.currentTime!==lastFrame){lastFrame=vid.currentTime;frame(0)}loop()})}
+let pt=0;
+function frame(cap){if(!camOn||!lm||!vid.videoWidth)return;const t0=performance.now();if(t0<=pt)return;const W=vid.videoWidth,H=vid.videoHeight,asp=W/H;let r;try{r=lm.detectForVideo(vid,t0)}catch(e){return}const t1=performance.now();
+ const dt=t0-pt;pt=t0;perf.fps+=.1*(1000/dt-perf.fps);perf.inf+=.1*(t1-t0-perf.inf);perf.n++;hands=r.landmarks.map((p,i)=>({w:M.wd(r.worldLandmarks[i]),im:M.px(p,asp)}));
+ const o=F.step(hands,t0,S.sys,dt>45?0:30);holes=o.state;const old=sent;if(!cal){setNote(o.note,t0)}if(old!==sent&&ac){const done=performance.now(),out=((ac.outputLatency||ac.baseLatency||0)*1000)+3;perf.lat.push({x:done-(cap||t0)+out,cap:!!cap});if(perf.lat.length>200)perf.lat.shift()}
+ if(F.L===null||F.R===null)perf.lost++;if(cal)calFrame(t0);if(test)testFrame(t0);draw(W,H);ui()}
+/* ── 가상 리코더: 손바닥 기준틀에만 고정한다. 손가락 움직임은 악기 위치를 바꾸지 않는다 ── */
+const PI=[0,1,5,9,13,17];function pf(im){const G=M.imFrame(im);let x=0,y=0;for(const i of PI){x+=im[i][0]/6;y+=im[i][1]/6}return{...G,x,y}}
+const toPalm=(f,p)=>{const x=(p[0]-f.x)/f.s,y=(p[1]-f.y)/f.s;return[x*f.c+y*f.k,-x*f.k+y*f.c]},fromPalm=(f,q)=>[f.x+f.s*(q[0]*f.c-q[1]*f.k),f.y+f.s*(q[0]*f.k+q[1]*f.c)];let sm=null;
+let zv=null;/* 두 손이 화면에 크게 보이도록 표시만 확대(인식은 원본 영상으로) */
+function draw(W,H){const st=$('stage'),cw=Math.round(st.clientWidth*Math.min(2,devicePixelRatio||1)),ch=Math.round(st.clientHeight*Math.min(2,devicePixelRatio||1));if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}const mir=S.cam==='user',P=hands.flatMap(h=>h.im),full=Math.max(cw/W,ch/H);let z=[W/2,H/2,full];
+ if(P.length>21){const X=P.map(p=>p[0]*H),Y=P.map(p=>p[1]*H),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);z=[(x0+x1)/2,(y0+y1)/2,Math.max(full*.8,Math.min(full*2.6,cw*.82/(x1-x0+1),ch*.62/(y1-y0+1)))]}zv=zv?zv.map((v,i)=>v+.08*(z[i]-v)):z;
+ cx.fillStyle='#08333d';cx.fillRect(0,0,cw,ch);cx.save();cx.translate(cw/2,ch/2);cx.scale(mir?-zv[2]:zv[2],zv[2]);cx.translate(-zv[0],-zv[1]);cx.drawImage(vid,0,0,W,H);cx.fillStyle='rgba(8,51,61,.28)';cx.fillRect(0,0,W,H);
+ const{L,R}=F;if(model&&model.tips&&L&&R){const fl=pf(L.im),fr=pf(R.im);let P=model.tips.map((q,i)=>q&&fromPalm(i<4?fl:fr,q));if(P.every(Boolean)){/* 악기 축: 앞 구멍 7개의 최적 직선 */
+  let mx=0,my=0;for(let i=1;i<8;i++){mx+=P[i][0]/7;my+=P[i][1]/7}let a=0,b=0,c=0;for(let i=1;i<8;i++){const x=P[i][0]-mx,y=P[i][1]-my;a+=x*x;b+=x*y;c+=y*y}let th=.5*Math.atan2(2*b,a-c);let dx=Math.cos(th),dy=Math.sin(th);if((P[7][0]-P[1][0])*dx+(P[7][1]-P[1][1])*dy<0){dx=-dx;dy=-dy}
+  const u=P.map(p=>(p[0]-mx)*dx+(p[1]-my)*dy);const nw=[mx,my,dx,dy,...u];sm=sm?sm.map((v,i)=>v+.35*(nw[i]-v)):nw;const[sx,sy,ex,ey,...uu]=sm;const at=k=>[(sx+ex*k)*H,(sy+ey*k)*H],sp=Math.max(.02,(uu[7]-uu[1]));const wd=sp*.17*H;
+  const A=at(uu[1]-sp*.75),B=at(uu[7]+sp*.28),C=at(uu[1]-sp*.42);cx.lineCap='butt';cx.lineWidth=wd;cx.strokeStyle='#f5ecd9';cx.beginPath();cx.moveTo(...C);cx.lineTo(...B);cx.stroke();cx.strokeStyle='#5b3526';cx.beginPath();cx.moveTo(...A);cx.lineTo(...C);cx.stroke();cx.lineWidth=wd*1.15;cx.beginPath();cx.moveTo(...at(uu[7]+sp*.2));cx.lineTo(...B);cx.stroke();
+  for(let i=0;i<8;i++){const p=i?at(uu[i]):[P[0][0]*H,P[0][1]*H],v=holes[i],q=Math.min(wd*.3,sp*H*.07);cx.beginPath();cx.arc(p[0],p[1],q,0,7);cx.fillStyle=v===1?'#10262b':'#fff';cx.fill();if(v===.5){cx.beginPath();cx.arc(p[0],p[1],q,0,Math.PI);cx.fillStyle='#10262b';cx.fill()}cx.beginPath();cx.arc(p[0],p[1],q,0,7);cx.lineWidth=1.6;cx.strokeStyle=v===null?'#e8452f':'#10262b';cx.setLineDash(v===null?[4,4]:[]);cx.stroke();cx.setLineDash([])}}}
+ [[L,[4,8,12,16],0],[R,[8,12,16,20],4]].forEach(([h,t,o])=>h&&t.forEach((k,i)=>{const p=h.im[k],v=holes[o+i];cx.beginPath();cx.arc(p[0]*H,p[1]*H,4,0,7);cx.fillStyle=v===null?'#e8452f':v===1?'#8fe0d2':'#fff';cx.fill()}));cx.restore()}
+/* ── 자세 보정: 실제 음계를 짚으면서 사람마다 다른 손을 배운다 ── */
+const CALN=['C4','D4','E4','F4','G4','A4','B4','C5','C#5','D5','C4','E5','F5','G5','A5','B5','C6','A#4','F#4','D5','D#5','C4'];let cal=null;
+async function startCal(quick){if(!camOn)return say('먼저 악기 화면에서 카메라를 켜 주세요.');tab('play');endTask();
+ if(await dialog(quick?'<h2>모든 구멍을 막는 자세로 3초</h2><p>카메라 위치가 조금 달라졌을 때 씁니다. 많이 옮겼다면 전체 보정을 해 주세요.</p>':'<h2>손에 맞추기 (약 40초)</h2><p>리코더를 든 것처럼 두 손을 올리고, 위에 나오는 그림대로 22개 운지를 차례로 짚어 주세요.</p><p>검은 구멍은 손가락을 내리고, 흰 구멍은 <b>손가락을 확실히 들어 주세요.</b> 엄지 반개방은 엄지 끝을 구부려 살짝만 엽니다.</p>',[['나중에'],['시작','p']])!==1)return;
+ cal={quick,i:0,t:0,seq:quick?['C4']:CALN,S:[],last:0,prep:quick?1200:950,grab:quick?1500:750,n:0};showTask()}
+function calFrame(t){const c=cal,dt=Math.min(80,t-(c.last||t));c.last=t;if(!F.L||!F.R){sayM='두 손이 모두 보이게 해 주세요';sayT=t+300;return}c.t+=dt;const st=toSt(M.DB[S.sys][c.seq[c.i]][0]);
+ if(c.t>c.prep){c.S.push({state:st,feat:F.f,L:F.L.im,R:F.R.im});c.n++}
+ if(c.t>c.prep+c.grab&&c.n>=6){c.i++;c.t=0;c.n=0;if(c.i>=c.seq.length)return calDone();showTask()}}
+function tipsOf(S){const T=Array.from({length:8},()=>[0,0,0]);for(const s of S){if(M.key(s.state)!=='11111111')continue;const l=pf(s.L),r=pf(s.R);[4,8,12,16].forEach((k,i)=>{const q=toPalm(l,s.L[k]);T[i][0]+=q[0];T[i][1]+=q[1];T[i][2]++});[8,12,16,20].forEach((k,i)=>{const q=toPalm(r,s.R[k]);T[i+4][0]+=q[0];T[i+4][1]+=q[1];T[i+4][2]++})}return T.map(a=>a[2]?[a[0]/a[2],a[1]/a[2]]:null)}
+function calDone(){const c=cal;cal=null;sm=null;if(c.quick&&model){M.reshift(model,c.S.map(s=>s.feat))}else{let m=M.calibrate(c.S);const q=M.quality(m);m.q=q;m.noHalf=!(q[0]&&Math.min(q[0].half,q[0].halfOpen)>=3);if(m.noHalf){const k=M.calibrate(c.S,{noHalf:true});m.holes[0]=k.holes[0]}m.tips=tipsOf(c.S);m.at=Date.now();model=m}
+ store.set('model',model);F=new M.Fingering(model,{assist:+S.assist});endTask();qual();if(c.quick)return say('재보정했어요.');
+ const bad=model.q.map((x,i)=>!x||x.open<3?M.FN[i]:0).filter(Boolean);
+ dialog(bad.length?`<h2>구별하기 어려운 손가락이 있어요</h2><p><b>${bad.join(', ')}</b>의 열림과 막힘이 카메라에 비슷하게 보입니다. 카메라를 더 왼쪽·더 낮게 옮기고 손가락을 더 높이 들어 다시 보정해 주세요.</p>`:model.noHalf?`<h2>보정 완료. 높은 음은 제한돼요</h2><p>지금 카메라 위치에서는 <b>엄지를 조금만 연 자세</b>를 믿을 만하게 구별하지 못합니다. 낮은 도부터 높은 레까지는 연주할 수 있어요.</p><p>카메라를 더 낮추고 다시 보정하거나, 설정에서 ‘엄지를 활짝 열어도 인정’ 보조를 켤 수 있습니다.</p>`:'<h2>보정 완료</h2><p>엄지 반개방까지 구별됩니다. 이제 운지를 짚고 소리를 내 보세요.</p>',[['다시 보정'],['연주하기','p']]).then(v=>v===0&&startCal())}
+function qual(){const e=$('qual');if(!model||!model.q)return e.innerHTML='<div class=note>아직 자세 보정을 하지 않았어요.</div>';e.innerHTML='<table><tr><th>손가락</th><th>열림과 막힘 구별</th></tr>'+model.q.map((q,i)=>{const d=q?q.open:0;return`<tr><td>${M.FN[i]}</td><td>${d>=5?'잘 됨':d>=3?'보통':'어려움'} (분리도 ${d.toFixed(1)})</td></tr>`}).join('')+`<tr><td>엄지 반개방</td><td>${model.noHalf?'구별 어려움':'구별됨'} (분리도 ${Math.min(model.q[0]?.half||0,model.q[0]?.halfOpen||0).toFixed(1)})</td></tr></table>`}
+/* ── 호흡 보정 ── */
+async function askBreath(){if(!micOn&&!await setMic(true))return;const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1]??-60;const grab=async(t,p)=>{$('dlg').innerHTML=`<h2>${t}</h2><p>${p}</p>`;if(!$('dlg').open)$('dlg').showModal();await new Promise(r=>setTimeout(r,900));bcol=[];await new Promise(r=>setTimeout(r,2100));const b=bcol;bcol=null;return b};
+ $('dlg').oncancel=e=>e.preventDefault();setNote({unknown:true});const a=await grab('가만히 계세요','주변 소음을 재고 있어요.'),b=await grab('아주 약하게 부세요','마이크 쪽으로 낮은 음을 불듯이 계속.'),c=await grab('편하게 부세요','평소 연주하는 세기로 계속.');$('dlg').close();
+ const q=med(a.map(x=>x.db)),s=med(b.map(x=>x.db)),n=med(c.map(x=>x.db));if(!camOn)setNote(M.lookup(S.sys,holes)||{invalid:true});if(n-q<10){bcal=null;store.set('breath',null);post({t:'cal',v:{floor:null,margin:12,top:30,bMin:.02}});return say('숨소리가 작게 들려요. 마이크를 입 가까이 두고 설정에서 호흡 보정을 다시 해 주세요.',7000)}
+ bcal={floor:q,margin:Math.max(7,Math.min(20,(s-q)*.55)),top:Math.max(10,n-q),bMin:.35*Math.min(med(b.map(x=>x.bright)),med(c.map(x=>x.bright)))};store.set('breath',bcal);post({t:'cal',v:bcal});say('호흡을 맞췄어요. 스피커 소리가 크면 이어폰을 쓰는 게 좋아요.',6000)}
+/* ── 연습 ── */
+const L=[['첫 소리: 시 라 솔',['B4','A4','G4','A4','B4','G4']],['왼손 다섯 음',['G4','A4','B4','C5','D5','C5','B4','A4','G4']],['오른손 내려가기',['G4','F4','E4','D4','C4','D4','E4','F4','G4']],['다장조 음계',['C4','D4','E4','F4','G4','A4','B4','C5','D5']],['반음',['F4','F#4','G4','A4','A#4','B4','C5','C#5','D5']],['엄지 반개방: 높은 음',['D5','E5','F5','G5','A5','G5','F5','E5','D5']]];
+$('lessons').innerHTML=L.map((l,i)=>`<button data-l=${i}><span>${l[0]}<br><small>${l[1].map(n=>M.koName(n).replace('높은 ','')).join(' ')}</small></span></button>`).join('');$('lessons').onclick=e=>{const b=e.target.closest('[data-l]');if(b)lesson(L[b.dataset.l][0],L[b.dataset.l][1])};
+let task=null;function lesson(name,seq){tab('play');task={kind:'lesson',name,seq,i:0,ok:0,since:performance.now(),errs:[]};next()}
+function next(){const T=task;T.n=T.seq[T.i];T.target=toSt(M.DB[S.sys][T.n][0]);T.ok=0;T.since=performance.now();T.bad=0;showTask();drawPad()}
+function showTask(){const x=cal?{n:cal.seq[cal.i],a:`자세 보정 ${cal.i+1} / ${cal.seq.length}`,b:'그림대로 짚고 잠시 멈추세요'}:test?{n:test.seq[test.i],a:`인식 시험 ${test.i+1} / ${test.seq.length}`,b:'그림대로 짚고 멈추세요'}:task&&task.kind==='lesson'?{n:task.n,a:`${task.name} · ${task.i+1} / ${task.seq.length}`,b:''}:null;$('task').classList.toggle('on',!!x);if(!x)return;$('taskc').innerHTML=dots(toSt(M.DB[S.sys][x.n][0]));$('taskn').textContent=M.koName(x.n);$('taskt').textContent=x.a+(x.b?' · '+x.b:'')}
+function endTask(){task=null;test=null;$('score').classList.remove('on');stopBack();showTask();drawPad()}$('taskx').onclick=()=>{cal=null;endTask();ui()};
+function same(st){const a=M.DB[S.sys][task.n];return a.some(f=>M.key(st)===f)||note&&note.assist&&note.note===task.n}
+function coach(now){const T=task;if(!T||T.kind!=='lesson')return'';const st=holes;if(same(st)){if(!sounding()){T.ok=0;return'운지가 맞아요. 이제 숨을 불어 보세요'}if(!T.ok){T.ok=now;timing(T,now)}if(now-T.ok>450){T.i++;if(T.i>=T.seq.length){const n=T.name;endTask();say(`‘${n}’ 완료! 잘했어요.`,5000);weak();return''}T.prevn=T.n;next();return''}return T.tip||'좋아요, 그대로 길게'}
+ T.ok=0;const A=M.advise(M.DB[S.sys][T.n][0],st),un=A.filter(a=>a.kind==='unseen');if(un.length)return un[0].t+' (연주 실수로 세지 않아요)';if(now-T.since<700)return'';if(now-T.since>2500&&!T.bad&&T.prevn){T.bad=1;const k=T.prevn+'>'+T.n;(trans[k]=trans[k]||{n:0,bad:0}).bad++}return A[0]?A[0].t:''}
+function timing(T,now){T.tip='';if(!T.prevn||T.timed===T.i)return;T.timed=T.i;const k=T.prevn+'>'+T.n;(trans[k]=trans[k]||{n:0,bad:0}).n++;store.set('trans',trans);if(!F||!camOn)return;const a=toSt(M.DB[S.sys][T.prevn][0]),c=[];for(let i=0;i<8;i++)if(a[i]!==T.target[i])c.push([F.h[i].changedAt,i]);if(c.length<2)return;c.sort((x,y)=>x[0]-y[0]);const d=c[c.length-1][0]-c[0][0];if(d>140&&d<1500)T.tip=`${M.FN[c[0][1]]}가 약 ${Math.round(d/10)*10}ms 먼저 움직였어요. 함께 움직여 보세요`}
+function weak(){const w=Object.entries(trans).filter(x=>x[1].bad).sort((a,b)=>b[1].bad/(b[1].n+1)-a[1].bad/(a[1].n+1)).slice(0,4);$('weak').innerHTML=w.length?w.map(([k,v])=>{const[a,b]=k.split('>');return`<button data-w="${k}"><span>${M.koName(a)} → ${M.koName(b)} 반복하기</span><small>${v.bad}번 막힘</small></button>`}).join(''):'<p>연습을 하면 오래 걸린 손가락 전환을 모아 반복 연습을 만들어 드려요. 카메라가 손을 놓친 경우는 세지 않습니다.</p>'}
+$('weak').onclick=e=>{const b=e.target.closest('[data-w]');if(b){const[a,c]=b.dataset.w.split('>');lesson(`${M.koName(a)}–${M.koName(c)} 전환`,[a,c,a,c,a,c,a,c])}};
+/* ── 악보 ── */
+const N=s=>s.trim().split(/\s+/).map(x=>{const[n,d]=x.split(':');return{n,d:+(d||1)}});
+const SONGS=[{t:'메리의 작은 양',s:'미국 동요',m:4,k:'G G G G D D G G',x:'B4 A4 G4 A4 B4 B4 B4:2 A4 A4 A4:2 B4 D5 D5:2 B4 A4 G4 A4 B4 B4 B4 B4 A4 A4 B4 A4 G4:4',c:'G G D G G G D G'},{t:'작은 별',s:'프랑스 민요',m:4,x:'C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2',c:'C F F G C G C G C F F G'},{t:'환희의 송가',s:'베토벤, 교향곡 9번',m:4,x:'B4 B4 C5 D5 D5 C5 B4 A4 G4 G4 A4 B4 B4:1.5 A4:.5 A4:2 B4 B4 C5 D5 D5 C5 B4 A4 G4 G4 A4 B4 A4:1.5 G4:.5 G4:2',c:'G D G D G D G G'}].map(s=>({...s,x:N(s.x),c:s.c.split(' ')}));
+$('songl').innerHTML=SONGS.map((s,i)=>`<button data-s=${i}><span>${s.t}<br><small>${s.s}</small></span><span>연주</span></button>`).join('');$('songl').onclick=e=>{const b=e.target.closest('[data-s]');if(b)song(SONGS[b.dataset.s])};
+const ST={C:0,D:1,E:2,F:3,G:4,A:5,B:6};function staff(s,i){let x=40,o='';const yy=n=>88-((+n[n.length-1]-4)*7+ST[n[0]])*5;let beat=0;s.x.forEach((q,k)=>{q.px=x;const y=yy(q.n),c=k===i?'#e8452f':k<i?'#8aa3a7':'#10262b';if(q.n[0]==='C'&&q.n.endsWith('4'))o+=`<path d="M${x-10} 88h20" stroke="${c}"/>`;o+=`<ellipse cx="${x}" cy="${y}" rx="6.4" ry="4.8" transform="rotate(-18 ${x} ${y})" fill="${q.d>=2?'#fff':c}" stroke="${c}" stroke-width="2"/>`;const up=y>63;if(q.d<4)o+=up?`<path d="M${x+6} ${y-1}V${y-30}${q.d<1?'q2 8 8 12':''}" stroke="${c}" stroke-width="1.8" fill="none"/>`:`<path d="M${x-6} ${y+1}V${y+30}${q.d<1?'q2-8 8-12':''}" stroke="${c}" stroke-width="1.8" fill="none"/>`;if(q.d===1.5)o+=`<circle cx="${x+12}" cy="${y-2}" r="2" fill="${c}"/>`;o+=`<text x="${x}" y="114" font-size="11" text-anchor="middle" fill="${c}">${M.koName(q.n).replace('높은 ','')}</text>`;x+=24+14*q.d;beat+=q.d;if(beat%s.m===0){o+=`<path d="M${x-14} 38v40" stroke="#4d666b"/>`;x+=4}});return`<svg viewBox="0 0 ${x+10} 120" role="img" aria-label="${s.t} 악보"><path d="M10 38H${x}M10 48H${x}M10 58H${x}M10 68H${x}M10 78H${x}" stroke="#8aa3a7"/>${o}</svg>`}
+async function song(s){tab('play');if(!ac)try{await audio()}catch{}task={kind:'song',song:s,i:0,mode:$('smode').value,hit:[],wrong:0};$('score').classList.add('on');$('task').classList.remove('on');showSong();if(task.mode==='tempo'){const bp=60000/+$('tempo').value;task.bp=bp;task.t0=performance.now()+bp*4;let b=0;s.x.forEach(q=>{q.at=b;b+=q.d});task.len=b;startBack(s,bp,b)}}
+function showSong(){const T=task,s=T.song;$('score').innerHTML=staff(s,T.i);const q=s.x[T.i];if(q){$('score').scrollLeft=q.px-110;T.n=q.n;T.target=toSt(M.DB[S.sys][q.n][0]);T.fresh=performance.now();drawPad()}}
+let bk=[];function stopBack(){bk.forEach(o=>{try{o.stop()}catch{}});bk=[]}
+function startBack(s,bp,len){if(!ac)return;const how=$('back').value,t0=ac.currentTime,B=bp/1000;const hit=(t,f,d,g,ty)=>{const o=ac.createOscillator(),a=ac.createGain();o.type=ty;o.frequency.value=f;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.01);a.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(a).connect(master);o.start(t);o.stop(t+d+.02);bk.push(o)};
+ for(let i=0;i<4+(how==='click'?len:0);i++)hit(t0+i*B,i%4?1400:2000,.05,.12,'square');const CH={C:[130.8,196,261.6,329.6],F:[174.6,220,261.6,349.2],G:[98,196,246.9,293.7],D:[146.8,220,293.7,370]};if(how==='1')s.c.forEach((c,i)=>CH[c].forEach((f,j)=>{if(i*4<len){hit(t0+(4+i*4)*B+j*.012,f,B*2.4,.07,'triangle');hit(t0+(6+i*4)*B+j*.012,f,B*2,.05,'triangle')}}))}
+function songTick(now){const T=task;if(!T||T.kind!=='song')return'';const s=T.song,q=s.x[T.i];
+ if(T.mode==='wait'){if(!q)return'';const re=T.i&&s.x[T.i-1].n===q.n;const att=attacks[attacks.length-1]||0;if(sounding()===q.n&&(!re||att>T.fresh)){T.hold=T.hold||now;if(now-T.hold>110){T.hold=0;T.i++;if(T.i>=s.x.length){endTask();say(`‘${s.t}’ 끝까지 연주했어요!`,5000);return''}showSong()}}else T.hold=0;const un=camOn?M.advise(M.DB[S.sys][q.n][0],holes).find(a=>a.kind==='unseen'):0;return un?un.t:`${M.koName(q.n)}${re?': 숨을 끊었다 다시 불어요':''}`}
+ const b=(now-T.t0)/T.bp;if(b<0)return`${Math.ceil(-b)}…`;T.S=T.S||s.x.map(_=>({ok:0,bad:0,un:0,on:null}));let i=s.x.findIndex(z=>b>=z.at&&b<z.at+z.d);if(i<0){const X=T.S,pc=Math.round(100*X.reduce((a,x)=>a+(x.ok>x.bad?1:0),0)/X.length),on=X.filter(x=>x.on!==null),of=on.length?Math.round(on.reduce((a,x)=>a+Math.abs(x.on),0)/on.length):0,dur=Math.round(100*X.reduce((a,x)=>a+x.ok/(x.ok+x.bad+x.un||1),0)/X.length),un=X.filter(x=>x.un>x.ok+x.bad).length;endTask();dialog(`<h2>${s.t}</h2><table><tr><td>맞은 음</td><td><b>${pc}%</b></td></tr><tr><td>음 길이 유지</td><td><b>${dur}%</b></td></tr><tr><td>박자 어긋남(평균)</td><td><b>${on.length?of+'ms':'측정 안 됨'}</b></td></tr>${un?`<tr><td>손이 안 보여 판정하지 못한 음</td><td>${un}개</td></tr>`:''}</table>`,[['닫기'],['다시','p']]).then(v=>v===1&&song(s));return''}
+ const x=T.S[i],w=s.x[i].n,n=sounding();if(camOn&&note&&note.unknown)x.un++;else if(n===w){if(x.on===null)x.on=now-T.t0-s.x[i].at*T.bp;x.ok++}else x.bad++;if(T.i!==i){T.i=i;showSong()}return''}
+/* ── 인식 시험: 실제 측정값만 기록 ── */
+let test=null,lastTest=store.get('test',null);
+$('b_test').onclick=()=>{if(!camOn||!model)return say2('카메라를 켜고 자세 보정을 마친 뒤 시작해 주세요.');tab('play');endTask();const p=Object.keys(M.DB[S.sys]).filter(n=>M.camPlayable(M.DB[S.sys][n][0])&&!(model.noHalf&&M.DB[S.sys][n][0][0]==='h'));const seq=[];while(seq.length<24)seq.push(...p.slice().sort(()=>Math.random()-.5));seq.length=24;test={seq,i:0,t:0,last:0,R:[],cur:null};showTask()};
+const say2=t=>{$('testout').innerHTML=`<p class="note warn">${t}</p>`};
+function testFrame(t){const T=test,dt=Math.min(80,t-(T.last||t));T.last=t;T.t+=dt;if(T.t<1300)return;const g=toSt(M.DB[S.sys][T.seq[T.i]][0]);T.cur=T.cur||{n:T.seq[T.i],f:0,ok:0,wrong:0,none:0,h:Array(8).fill(0),u:Array(8).fill(0),th:{}};const c=T.cur;c.f++;holes.forEach((v,i)=>{if(v===g[i])c.h[i]++;else if(v===null)c.u[i]++});const k=holes[0]===null?'?':holes[0];c.th[k]=(c.th[k]||0)+1;if(note.note===c.n)c.ok++;else if(note.note)c.wrong++;else c.none++;
+ if(T.t>2000){T.R.push(c);T.cur=null;T.t=0;T.i++;if(T.i>=T.seq.length)testDone();else showTask()}}
+function stats(){const a=perf.lat.map(x=>x.x).sort((x,y)=>x-y);return{fps:+perf.fps.toFixed(1),inferMs:+perf.inf.toFixed(1),latencyMedianMs:a.length?Math.round(a[a.length>>1]):null,latencyP95Ms:a.length?Math.round(a[Math.floor(a.length*.95)]):null,latencyFromCapture:perf.lat.some(x=>x.cap),samples:a.length}}
+function testDone(){const R=test.R,n=R.reduce((a,c)=>a+c.f,0);const sum=k=>R.reduce((a,c)=>a+c[k],0);lastTest={at:new Date().toString(),ua:navigator.userAgent,sys:S.sys,frames:n,noteAcc:sum('ok')/n,wrongNote:sum('wrong')/n,noNote:sum('none')/n,fingers:M.FN.map((f,i)=>({f,ok:R.reduce((a,c)=>a+c.h[i],0)/n,unseen:R.reduce((a,c)=>a+c.u[i],0)/n})),notes:R.map(c=>({n:c.n,acc:c.ok/c.f,wrong:c.wrong/c.f,thumb:c.th})),thumbHalf:!model.noHalf,perf:stats()};store.set('test',lastTest);endTask();tab('set');showTest()}
+const pc=x=>Math.round(100*x)+'%';function showTest(){const t=lastTest;if(!t)return;const w=t.notes.filter(n=>n.acc<.7).map(n=>M.koName(n.n));$('testout').innerHTML=`<table><tr><td>맞은 음</td><td><b>${pc(t.noteAcc)}</b></td></tr><tr><td>다른 음으로 들림</td><td>${pc(t.wrongNote)}</td></tr><tr><td>소리 안 남(판정 보류·없는 운지)</td><td>${pc(t.noNote)}</td></tr>${t.fingers.map(f=>`<tr><td>${esc(f.f)}</td><td>${pc(f.ok)}${f.unseen>.02?` (안 보임 ${pc(f.unseen)})`:''}</td></tr>`).join('')}</table><p>${w.length?'오류가 많은 운지: '+[...new Set(w)].join(', '):'70% 아래로 떨어진 운지가 없어요.'}</p>`}
+$('b_copy').onclick=async()=>{if(!lastTest)return say2('아직 시험 결과가 없어요.');try{await navigator.clipboard.writeText(JSON.stringify(lastTest,null,1));$('b_copy').textContent='복사했어요'}catch{$('testout').insertAdjacentHTML('beforeend','<pre style="white-space:pre-wrap;font-size:13px">'+esc(JSON.stringify(lastTest))+'</pre>')}};
+/* ── 녹음 ── */
+const idb=(m,f)=>new Promise((r,j)=>{const q=indexedDB.open('modu',1);q.onupgradeneeded=()=>q.result.createObjectStore('r',{keyPath:'id'});q.onerror=()=>j(q.error);q.onsuccess=()=>{const t=q.result.transaction('r',m),x=f(t.objectStore('r'));t.oncomplete=()=>r(x&&x.result);t.onerror=()=>j(t.error)}});
+let mr=null,recs=[];$('recb').onclick=async()=>{if(mr){mr.stop();return}try{await audio();const ch=[];mr=new MediaRecorder(dest.stream);const at=Date.now();mr.ondataavailable=e=>ch.push(e.data);mr.onstop=async()=>{const r={id:at,ms:Date.now()-at,blob:new Blob(ch,{type:mr.mimeType})};mr=null;$('recb').textContent='녹음';recs.unshift(r);let kept=true;try{await idb('readwrite',s=>s.put(r))}catch{kept=false}listRecs();say(kept?'내 연주에 저장했어요.':'이 브라우저에는 저장할 수 없어, 창을 닫으면 사라져요.')};mr.start();$('recb').textContent='■ 멈추기'}catch{mr=null;say('이 브라우저에서는 녹음할 수 없어요.')}};
+function listRecs(){$('recs').innerHTML=recs.length?'':'<p>위쪽 ‘녹음’을 누르고 연주하면 여기에 모입니다. 내 연주 소리만 담기고 주변 소리는 녹음되지 않아요.</p>';recs.forEach(r=>{const d=document.createElement('div');d.className='note';const u=URL.createObjectURL(r.blob);d.innerHTML=`<b>${new Date(r.id).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}</b> · ${Math.round(r.ms/1000)}초<audio controls src="${u}" style="width:100%;margin:8px 0"></audio><div class=row><button>삭제</button></div>`;d.querySelector('button').onclick=async()=>{recs=recs.filter(x=>x!==r);try{await idb('readwrite',s=>s.delete(r.id))}catch{}listRecs()};$('recs').append(d)})}
+/* ── 화면 ── */
+function tab(t){document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===t));if(t==='practice')weak();if(t==='set'){qual();showTest()}if(manual)upx()}
+$('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)};
+function setSys(v){S.sys=v;save();$('sysb').textContent=v==='german'?'독일식':'바로크식';$('s_sys').value=v;if(!camOn)setNote(M.lookup(S.sys,holes)||{invalid:true});if(task&&task.n){task.target=toSt(M.DB[S.sys][task.n][0]);showTask()}drawPad();ui()}
+$('sysb').onclick=()=>setSys(S.sys==='german'?'baroque':'german');$('s_sys').onchange=e=>setSys(e.target.value);$('s_cam').value=S.cam;$('s_cam').onchange=e=>{S.cam=e.target.value;save();if(camOn){camStop();say('카메라를 바꿨어요. 다시 켜고 자세 보정을 해 주세요.')}};$('s_assist').value=S.assist;$('s_assist').onchange=e=>{S.assist=+e.target.value;save();if(F)F.o.assist=S.assist};$('s_vib').value=S.vib;$('s_vib').onchange=e=>{S.vib=+e.target.value;save();post({t:'vib',v:!!S.vib})};
+$('b_cal').onclick=$('calb').onclick=()=>camOn?startCal():(tab('play'),camStart());$('b_quick').onclick=()=>model?camOn?startCal(true):say('먼저 카메라를 켜 주세요.')||tab('play'):tab('play');$('b_breath').onclick=askBreath;
+let uq=0;function ui(){if(uq)return;uq=1;requestAnimationFrame(()=>{uq=0;const now=performance.now(),n=note;let m=now<sayT?sayM:'';const c=cal?'':coach(now)||songTick(now);m=m||c;if(!m&&camOn&&F&&!cal){if(!F.L&&!F.R)m='두 손을 리코더 잡듯이 화면 안에 올려 주세요';else if(!F.L)m='왼손이 보이지 않아요';else if(!F.R)m='오른손이 보이지 않아요';else if(!model)m='자세 보정을 먼저 해 주세요';else if(holes[0]===null)m='왼손 엄지를 확인할 수 없어 소리를 멈췄어요. 카메라를 더 낮게 두어 보세요';else if(holes.includes(null))m=M.FN[holes.indexOf(null)]+'가 잘 보이지 않아요'}
+ if($('msg').textContent!==m)$('msg').textContent=m;$('bn').textContent=n&&n.note?M.koName(n.note):n&&n.unknown?'–':'없는 운지';$('bs').textContent=n&&n.note?(n.assist?'보조 인식':n.alt?'대체 운지':'')+(sounding()?' 소리 나는 중':''):n&&n.invalid?'실제 리코더 운지표에 없는 조합이에요':'';
+ $('meter').firstElementChild.style.width=100*(micOn?breath.lvl:manual*.62)+'%'})}
+setInterval(()=>{ui();if($('set').classList.contains('on')&&camOn){const s=stats();$('perf').textContent=`초당 ${s.fps}장 인식 · 손 인식 ${s.inferMs}ms · ${s.latencyMedianMs?`손동작에서 소리까지 중간값 ${s.latencyMedianMs}ms, 느린 5%는 ${s.latencyP95Ms}ms 이상 (${s.latencyFromCapture?'카메라 촬영 시각 기준':'화면 처리 시작 기준, 카메라 자체 지연 제외'})`:'음을 바꾸면 지연 시간을 잽니다'}`}},50);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(manual)upx();post({t:'note',kind:'off'});sent=''}else if(ac){ac.resume();push()}});
+window.__modu={get s(){return{holes,note,perf:stats(),model,cal,task,micOn,breath,ac,master}},set model(m){model=m;F=new M.Fingering(m,{assist:+S.assist})}};
+setSys(S.sys);listRecs();weak();ui();idb('readonly',s=>s.getAll()).then(r=>{recs=(r||[]).sort((a,b)=>b.id-a.id);listRecs()}).catch(()=>{})}
+</script></body></html>
