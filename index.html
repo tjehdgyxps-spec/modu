@@ -25,13 +25,14 @@ nav{display:flex;background:#fff;padding-bottom:env(safe-area-inset-bottom)}nav 
 #task{display:none;background:#fff;padding:10px 14px;gap:12px;align-items:center}#task.on{display:flex}#task{flex-wrap:wrap}#taskc{flex:1 1 100%;max-width:440px}#task svg{display:block;width:100%}#task div{flex:1}#task b{font-size:21px;display:block;line-height:1.2}#task small{color:var(--mut);display:block}#score{display:none;background:#fff;overflow-x:auto}#score.on{display:block}#score svg{display:block;height:104px;width:auto}
 dialog{border:0;border-radius:16px;padding:22px;max-width:min(92vw,460px);color:var(--ink)}dialog::backdrop{background:rgba(4,28,34,.7)}dialog h2{margin:0 0 8px;font-size:23px;line-height:1.2}dialog p{margin:0 0 10px}dialog .row button{flex:1}dialog svg{width:100%;background:var(--soft);border-radius:12px;margin-bottom:10px}
 @media(min-width:800px){#score svg{height:130px}#pad svg{height:96%}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#vid{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:.01;pointer-events:none}
 </style></head><body>
 <header><b>모두의악기</b><button class=g id=sysb>바로크식</button><button class=g id=recb>녹음</button></header>
 <main>
 <section id=play class=on>
  <div id=task><span id=taskc></span><div><b id=taskn></b><small id=taskt></small></div><button id=taskx>끝내기</button></div>
  <div id=score></div>
- <div id=stage><canvas id=cv width=640 height=480 hidden></canvas><video id=vid playsinline muted hidden></video><div id=pad></div><div id=big><b id=bn>도</b><span id=bs></span></div><div id=msg role=status></div></div>
+ <div id=stage><video id=vid playsinline muted autoplay></video><canvas id=cv width=640 height=480 hidden></canvas><div id=pad></div><div id=big><b id=bn>도</b><span id=bs></span></div><div id=msg role=status></div></div>
  <div id=bar><div id=meter><i></i></div><button class=p id=blow>누르는 동안 숨 불기</button><button class=g id=camb>카메라로 연주</button><button class=g id=micb>마이크로 불기</button><button class=g id=calb hidden>자세 보정</button></div>
 </section>
 <section id=practice class=page><h1>연습</h1><p>정확한 운지로 소리를 내면 다음으로 넘어갑니다.</p><div class=list id=lessons></div><h2>자주 막히는 전환</h2><div id=weak class=list></div></section>
@@ -93,7 +94,7 @@ function features(L,R){const o=Array(8).fill(null);if(L){o[0]=thumbFeat(L.w,L.im
 function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(M[k][i])>Math.abs(M[p][i]))p=k;[M[i],M[p]]=[M[p],M[i]];const d=M[i][i]||1e-12;for(let k=i+1;k<n;k++){const f=M[k][i]/d;if(f)for(let j=i;j<=n;j++)M[k][j]-=f*M[i][j]}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=M[i][n];for(let j=i+1;j<n;j++)s-=M[i][j]*x[j];x[i]=s/(M[i][i]||1e-12)}return x}
 const mean=(X,d)=>{const m=Array(d).fill(0);for(const x of X)for(let i=0;i<d;i++)m[i]+=x[i]/X.length;return m};
 /* 공유 공분산 가우시안 분류기(LDA). 특징을 표준화하고, 적은 보정 샘플에 맞춰 Ledoit–Wolf 방식으로 공분산을 안정화한다. classes: {값:[특징벡터…]} */
-function trainHole(classes){const ks=Object.keys(classes).filter(k=>classes[k].length>=4).sort((a,b)=>a-b);if(ks.length<2)return null;const d=classes[ks[0]][0].length,mu={},Z=[];let N=0;
+function trainHole(classes){const ks=Object.keys(classes).filter(k=>classes[k].length>=4).sort((a,b)=>(a-b)||0);if(ks.length<2)return null;const d=classes[ks[0]][0].length,mu={},Z=[];let N=0;
  for(const k of ks){mu[k]=mean(classes[k],d);for(const x of classes[k]){Z.push(x.map((v,i)=>v-mu[k][i]));N++}}
  const sd=Array(d).fill(0);for(const z of Z)for(let i=0;i<d;i++)sd[i]+=z[i]*z[i]/N;for(let i=0;i<d;i++)sd[i]=Math.sqrt(sd[i])+1e-4;for(const z of Z)for(let i=0;i<d;i++)z[i]/=sd[i];
  const S=Array.from({length:d},()=>Array(d).fill(0));for(const z of Z)for(let i=0;i<d;i++)for(let j=0;j<=i;j++)S[i][j]+=z[i]*z[j]/N;let m=0;for(let i=0;i<d;i++){m+=S[i][i]/d;for(let j=0;j<i;j++)S[j][i]=S[i][j]}
@@ -107,9 +108,12 @@ const TEMP=1.5;const dotN=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i
 function scoreHole(m,x){if(m.shift)x=x.map((v,i)=>v+m.shift[i]);const t=m.T||TEMP,s=m.ks.map(k=>(dotN(m.w[k],x)+m.c[k])/t),mx=Math.max(...s);let z=0;const e=s.map(v=>Math.exp(v-mx));for(const v of e)z+=v;const p={};m.ks.forEach((k,i)=>p[k]=e[i]/z);
  let nov=1e9;for(const k of m.ks){let q=0;for(let i=0;i<x.length;i++)q+=(x[i]-m.mu[k][i])**2/m.dv[i];nov=Math.min(nov,Math.sqrt(q/x.length))}return{p,nov}}
 /* 보정 샘플: [{state:[8], feat:[8]}] → 사용자 모델 */
-function calibrate(samples,o={}){const holes=[];for(let h=0;h<8;h++){const c={};for(const s of samples){if(!s.feat[h])continue;if(h===0&&o.noHalf&&s.state[0]===.5)continue;const k=String(s.state[h]);(c[k]=c[k]||[]).push(s.feat[h])}holes[h]=trainHole(c)}return{v:1,holes}}
+function calibrate(samples,o={}){const holes=[];for(let h=0;h<8;h++){const c={};for(const s of samples){if(!s.feat[h])continue;if(h===0&&o.noHalf&&s.state[0]===.5)continue;const k=String(s.state[h]);(c[k]=c[k]||[]).push(s.feat[h])}holes[h]=trainHole(c)}/* 손 전체 모양 분류기: 보정 때 실제로 짚은 왼손·오른손 모양을 통째로 배운다 */
+ const hand=(a,b)=>{const c={};for(const s of samples){if(o.noHalf&&s.state[0]===.5)continue;const x=handVec(s.feat,a,b);if(x)(c[key(s.state).slice(a,b)]=c[key(s.state).slice(a,b)]||[]).push(x)}return trainHole(c)};
+ return{v:2,holes,handL:hand(0,4),handR:hand(4,8)}}
+const handVec=(f,a,b)=>{const o=[];for(let i=a;i<b;i++){if(!f[i])return null;o.push(...f[i])}return o};/* handPat */
 /* 간편 재보정: 모든 구멍을 막은 자세의 평균이 예전 보정과 어긋난 만큼 옮긴다 */
-function reshift(model,feats){model.holes.forEach((m,h)=>{const X=feats.map(f=>f[h]).filter(Boolean);if(!m||!m.mu['1']||X.length<4)return;const a=mean(X,X[0].length);m.shift=a.map((v,i)=>m.mu['1'][i]-v)});return model}
+function reshift(model,feats){model.holes.forEach((m,h)=>{const X=feats.map(f=>f[h]).filter(Boolean);if(!m||!m.mu['1']||X.length<4)return;const a=mean(X,X[0].length);m.shift=a.map((v,i)=>m.mu['1'][i]-v)});for(const[k,a,b]of[['handL',0,4],['handR',4,8]]){const m=model[k],X=feats.map(f=>handVec(f,a,b)).filter(Boolean),c=m&&m.mu['1111'];if(!c||X.length<4)continue;const u=mean(X,X[0].length);m.shift=u.map((v,i)=>c[i]-v)}return model}
 /* 분리도 d' → 사용자에게 보여줄 품질 */
 const quality=m=>m.holes.map((h,i)=>!h?null:i?{open:h.sep['0|1']??0}:{open:h.sep['0|1']??0,half:h.sep['0.5|1']??0,halfOpen:h.sep['0|0.5']??0});
 
@@ -143,16 +147,35 @@ const camPlayable=f=>!/h/.test(f.slice(1));
 class NoteDecider{constructor(){this.cur=null;this.k='';this.t=0}
  update(sys,st,t,settle,assist){const k=key(st);if(k!==this.k){this.k=k;this.t=t}if(t-this.t>=settle||this.cur===null){const f=(assist?lookupAssist:lookup)(sys,st);this.cur=k.includes('?')?{unknown:true,key:k}:f?{...f,key:k}:{invalid:true,key:k}}return this.cur}}
 
+/* ── 연주 판독기 ── 손가락 8개를 따로따로 확정하지 않고, 매 순간의 확률을 모아 '실제 운지표의 어느 운지인가'를 시간 흐름과 함께 판단한다(온라인 은닉 마르코프 모형).
+   흐릿하게 보인 손가락 하나 때문에 소리가 끊기지 않게 하되, 손가락이 또렷한데 운지표에 없는 조합이면 '없는 운지'로 둔다. 악보는 참고하지 않는다. */
+const DEC={beta:.6,ht:8,heps:.03,eps:.04,sw:.1,inv:5,temp:2.5,occT:3,holdMs:380,min:.8};
+class Decoder{constructor(o){this.o={...DEC,...o};this.sys='';this.a=null;this.cur=null;this.seen=-1e9}
+ table(sys,half){const k=sys+half;if(k===this.sys)return;this.sys=k;this.S=[];for(const n in DB[sys])DB[sys][n].forEach((f,i)=>{if(camPlayable(f)&&(half||f[0]!=='h'))this.S.push({note:n,alt:i>0,key:f,st:[...f].map(c=>c==='h'?.5:+c)})});this.a=null;this.cur=null}
+ step(P,occ,t,sys,half,HL,HR){this.table(sys,half);const o=this.o,N=this.S.length,dt=this.t?Math.min(200,t-this.t):33;this.t=t;const seen=P.filter(Boolean).length;
+  if(seen)this.seen=t;else{if(t-this.seen>o.holdMs){this.cur=null;this.a=null}return this.cur}
+  const L=P.map((sc,h)=>{if(!sc)return null;const T=(h===0&&occ>.3?o.occT:o.temp)/TEMP*(1+Math.max(0,sc.nov-4)*.12),ks=Object.keys(sc.p),e=ks.map(k=>Math.pow(sc.p[k]+1e-9,1/T)),z=e.reduce((a,b)=>a+b,0),l={};let m=0;ks.forEach((k,i)=>{const p=(1-o.eps)*e[i]/z+o.eps/ks.length;l[k]=Math.log(p);m=Math.max(m,p)});l.m=Math.log(m);return l});
+  const miss=Math.log(o.eps/3);let iv=-o.inv;for(const l of L)if(l)iv+=l.m;const hp=sc=>{if(!sc)return null;const T=o.ht/TEMP,ks=Object.keys(sc.p),e=ks.map(k=>Math.pow(sc.p[k]+1e-9,1/T)),z=e.reduce((a,b)=>a+b,0),l={};ks.forEach((k,i)=>l[k]=Math.log((1-o.heps)*e[i]/z+o.heps/ks.length));l.x=Math.log(o.heps/ks.length);return l};const hl=hp(HL),hr=hp(HR),be=hl||hr?o.beta:0;
+  const E=this.S.map(s=>{let v=0,w=0;for(let h=0;h<8;h++)if(L[h])v+=L[h][s.st[h]]??miss;if(hl)w+=hl[s.key.slice(0,4)]??hl.x;if(hr)w+=hr[s.key.slice(4)]??hr.x;return(1-be)*v+be*2*w});{let w=0;for(const l of[hl,hr])if(l)w+=Math.max(...Object.keys(l).filter(k=>k!=='x').map(k=>l[k]));iv=(1-be)*(iv+o.inv)+be*2*w-o.inv}E.push(iv);
+  const mx=Math.max(...E),sw=1-Math.pow(1-o.sw,dt/33),a=this.a||Array(N+1).fill(1/(N+1));let z=0;const b=a.map((x,i)=>{const v=Math.exp(E[i]-mx)*((1-sw)*x+sw/(N+1));z+=v;return v});for(let i=0;i<=N;i++)b[i]/=z;this.a=b;
+  let k=0;for(let i=1;i<=N;i++)if(b[i]>b[k])k=i;this.p=b[k];if(this.cur&&b[k]<o.min)return this.cur;
+  return this.cur=k<N?{note:this.S[k].note,alt:this.S[k].alt,key:this.S[k].key,st:this.S[k].st,p:b[k]}:{invalid:true,key:'',p:b[k]}}}
+
 /* 손 → 구멍 → 음 전체 경로 */
-class Fingering{constructor(model,o){this.o={...OPT,...o};this.model=model;this.h=Array.from({length:8},(_,i)=>new Hole(i));this.as=new HandAssigner();this.nd=new NoteDecider()}
- step(hands,t,sys='baroque',settle=0){const{L,R}=this.as.assign(hands,t),f=features(L,R);this.f=f;this.L=L;this.R=R;this.occ=L?thumbOccluded(L.im,R&&R.im):1;
-  this.h.forEach((h,i)=>h.update(f[i]&&this.model?.holes[i]?(this['s'+i]=scoreHole(this.model.holes[i],f[i])):null,t,i===0&&this.occ>.3?{...this.o,low:.8,switchP:.85}:this.o));return{state:this.h.map(h=>h.state),note:this.nd.update(sys,this.h.map(h=>h.state),t,settle,this.o.assist)}}}
+class Fingering{constructor(model,o){this.o={...OPT,...o};this.model=model;this.h=Array.from({length:8},(_,i)=>new Hole(i));this.as=new HandAssigner();this.dec=new Decoder(o&&o.dec);this.st=Array(8).fill(null)}
+ step(hands,t,sys='baroque'){const{L,R}=this.as.assign(hands,t),f=features(L,R);this.f=f;this.L=L;this.R=R;this.occ=L?thumbOccluded(L.im,R&&R.im):1;
+  const P=f.map((x,i)=>x&&this.model&&this.model.holes[i]?(this['s'+i]=scoreHole(this.model.holes[i],x)):null);this.h.forEach((h,i)=>h.update(P[i],t,this.o));
+  const half=!!(this.model&&this.model.holes[0]&&this.model.holes[0].ks.includes('0.5'));const m=this.model||{},vl=m.handL&&handVec(f,0,4),vr=m.handR&&handVec(f,4,8);let n=this.dec.step(P,this.occ,t,sys,half,vl?scoreHole(m.handL,vl):null,vr?scoreHole(m.handR,vr):null);
+  /* 화면 표시: 운지가 정해지면 그 운지, 아니면 손가락별로 가장 그럴듯한 상태 */
+  const raw=P.map((p,i)=>p?+Object.entries(p.p).sort((a,b)=>b[1]-a[1])[0][0]:null);this.raw=raw;const st=n&&n.st?n.st.slice():raw;
+  if(!n)n={unknown:true,key:key(raw)};else if(n.invalid){n={invalid:true,key:key(raw)};if(this.o.assist){const a=lookupAssist(sys,raw);if(a)n={...a,key:key(raw)}}}
+  return{state:st,note:n}}}
 
 /* 학습 피드백: 사용자의 실수와 인식 실패를 구분 */
 const FN=['왼손 엄지','왼손 검지','왼손 중지','왼손 약지','오른손 검지','오른손 중지','오른손 약지','오른손 새끼손가락'];
 function advise(target,st){const out=[];for(let i=0;i<8;i++){const w=target[i]==='h'?.5:+target[i];if(st[i]===null){out.push({i,kind:'unseen',t:FN[i]+(i?'가':'가')+' 카메라에 잘 보이지 않아요'});continue}if(st[i]===w)continue;
   out.push({i,kind:'finger',t:i===0?(w===1?'왼손 엄지로 뒷구멍을 완전히 막아 주세요':w===.5?(st[0]===1?'왼손 엄지를 조금만 열어 주세요':'왼손 엄지를 조금 더 막아 주세요'):'왼손 엄지를 떼어 주세요'):FN[i]+(/가락$/.test(FN[i])?'을 ':'를 ')+(w===1?'내려 구멍을 막아 주세요':'들어 주세요')})}return out}
-const api={palmFrame,fingerFeat,thumbFeat,thumbOccluded,px,wd,HandAssigner,features,calibrate,reshift,imFrame,trainHole,scoreHole,quality,Hole,OPT,K,DB,midiOf,koName,key,lookup,lookupAssist,camPlayable,NoteDecider,Fingering,advise,FN};
+const api={palmFrame,fingerFeat,thumbFeat,thumbOccluded,px,wd,HandAssigner,features,calibrate,reshift,imFrame,trainHole,scoreHole,quality,Hole,OPT,K,DB,midiOf,koName,key,lookup,lookupAssist,camPlayable,NoteDecider,Decoder,DEC,Fingering,advise,FN};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MODU=api;
 })(typeof self!=='undefined'?self:this);
 </script>
@@ -160,7 +183,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MODU
 <script>window.MODU_PARTS={"files": {"eng-js": ["eng-js-0.bin"], "eng-loader": ["eng-loader-0.bin"], "eng-wasm": ["eng-wasm-0.bin", "eng-wasm-1.bin"], "eng-model": ["eng-model-0.bin", "eng-model-1.bin", "eng-model-2.bin"]}, "bytes": 12196699}</script><script>
 {const $=i=>document.getElementById(i),M=MODU,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('modu.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('modu.'+k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({sys:'baroque',cam:'user',assist:0,vibr:2},store.get('set',{}));let model=store.get('model',null),trans=store.get('trans',{}),bcal=store.get('breath',null);
+const S=Object.assign({sys:'baroque',cam:'user',assist:0,vibr:2},store.get('set',{}));let model=store.get('model',null);if(model&&model.v!==2)model=null;let trans=store.get('trans',{}),bcal=store.get('breath',null);
 const save=()=>store.set('set',S);
 /* ── 소리 ── */
 let ac,node,master,dest,ready=null,comp,micOn=false,micStream,breath={lvl:0,on:false,db:-90,fl:-70};
@@ -212,7 +235,7 @@ function tap(i){const half=i===0||i>5;holes=holes.slice();holes[i]=holes[i]===1?
 const bl=$('blow');const dn=async e=>{e.preventDefault();if(camOn&&!micOn){handAuto=!handAuto;src();sent='';push();blowLabel();return}manual=1;ui();try{await audio()}catch(x){return say('이 브라우저에서는 소리를 낼 수 없어요. 최신 Chrome이나 Safari로 열어 주세요.')}if(!manual)return;if(micOn)setMic(false);post({t:'manual',v:1});onAttack();ui()},upx=()=>{const late=manual&&ac&&ac.state!=='running';manual=0;if(late){audio().then(()=>{let n=0;const go=()=>{if(ac.state!=='running'){if(n++<40)setTimeout(go,25);return}post({t:'manual',v:1});setTimeout(()=>{if(!manual)post({t:'manual',v:0})},550)};go()}).catch(()=>{})}else post({t:'manual',v:0});ui()};
 bl.onpointerdown=e=>{try{bl.setPointerCapture(e.pointerId)}catch{}dn(e)};bl.onpointerup=bl.onpointercancel=upx;bl.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!/SELECT|INPUT/.test(e.target.tagName)&&$('play').classList.contains('on')){dn(e)}});addEventListener('keyup',e=>{if(e.code==='Space'&&manual)upx()});addEventListener('blur',()=>manual&&upx());
-function blowLabel(){bl.textContent=camOn&&!micOn?(handAuto?'손 모양만으로 소리 내는 중 (누르면 끔)':'소리 꺼짐 (누르면 켬)'):'누르는 동안 숨 불기'}
+function blowLabel(){bl.textContent=camOn&&!micOn?(handAuto?'손만으로 소리: 켜짐':'손만으로 소리: 꺼짐'):'누르는 동안 숨 불기'}
 async function setMic(v){if(!v){micOn=false;micStream?.getTracks().forEach(t=>t.stop());micStream=null;route(false);src();$('micb').textContent='마이크로 불기';sent='';push();blowLabel();return false}
  try{await audio()}catch{say('이 브라우저에서는 소리를 낼 수 없어요. 최신 Chrome이나 Safari로 열어 주세요.');return false}
  try{route(true);micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});ac.createMediaStreamSource(micStream).connect(node);micStream.getAudioTracks()[0].onended=()=>{setMic(false);say('마이크 연결이 끊겼어요.')};micOn=true;src();if(ac.state!=='running')ac.resume().catch(()=>{});$('micb').textContent='마이크 끄기';sent='';push();blowLabel();return true}catch(e){route(false);denied('마이크',e);return false}}
@@ -239,13 +262,23 @@ async function loadMP(){/* 손 인식 엔진과 모델은 파일 안에 들어 �
   return new Blob(await Promise.all(PT.files[id].map(async f=>{const r=await fetch(f);if(!r.ok)throw Error(f+' '+r.status);const c=[],rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);got+=value.length;say('손 인식 엔진을 받는 중… '+Math.min(99,Math.round(100*got/PT.bytes))+'%',6e4)}return new Blob(c)})))};
  const un=async(id,t)=>{const r=new Response(await raw(id)),s=id==='eng-model'?r.body:r.body.pipeThrough(new DecompressionStream('gzip'));return new Blob([await new Response(s).arrayBuffer()],{type:t})};
  const[js,ld,wasm,md]=await Promise.all([un('eng-js','text/javascript'),un('eng-loader','text/javascript'),un('eng-wasm','application/wasm'),un('eng-model','application/octet-stream')]);const u=b=>URL.createObjectURL(b);
- const{HandLandmarker}=await import(u(js));const fs={wasmLoaderPath:u(ld),wasmBinaryPath:u(wasm)},buf=new Uint8Array(await md.arrayBuffer());const mk=d=>HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf.slice(),delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4});
- try{return await mk(window.MODU_CPU?'CPU':'GPU')}catch{return mk('CPU')}}
-function loop(){if(!camOn)return;if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((n,m)=>{frame(m.captureTime||0);loop()});else requestAnimationFrame(()=>{if(vid.currentTime!==lastFrame){lastFrame=vid.currentTime;frame(0)}loop()})}
-let pt=0;
-function frame(cap){if(!camOn||!lm||!vid.videoWidth)return;const t0=performance.now();if(t0<=pt)return;const W=vid.videoWidth,H=vid.videoHeight,asp=W/H;let r;try{r=lm.detectForVideo(vid,t0)}catch(e){return}const t1=performance.now();
+ const{HandLandmarker}=await import(u(js));const fs={wasmLoaderPath:u(ld),wasmBinaryPath:u(wasm)},buf=new Uint8Array(await md.arrayBuffer());
+ /* 일반 캔버스를 직접 넘긴다: 사파리 일부 버전은 OffscreenCanvas에서 WebGL을 쓸 수 없다 */
+ mkLM=d=>HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf.slice(),delegate:d},canvas:document.createElement('canvas'),runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4});
+ mode=window.MODU_CPU?'CPU':'GPU';try{return await mkLM(mode)}catch{mode='CPU';return mkLM('CPU')}}
+let slowN=0,slowDone=false,mkLM,mode='',swapping=false,noHand=0;
+/* 인식이 계속 실패하거나(오류) 5초 넘게 손을 하나도 못 찾으면 한 번 다른 계산 방식으로 바꿔 본다 */
+async function swapEngine(){if(swapping||mode==='CPU'&&!detErr)return;swapping=true;const old=lm,to=mode==='GPU'?'CPU':'GPU';try{const n=await mkLM(to);lm=n;mode=to;detErr=0;try{old.close()}catch{}}catch(e){detMsg=String(e.message||e).slice(0,120)}noHand=-1e9;setTimeout(()=>swapping=false,8000)}
+/* 새 영상 장면마다 한 번 인식한다. Safari는 화면에서 숨긴 영상의 장면을 알려 주지 않으므로 영상은 캔버스 뒤에 깔아 두고,
+   장면 알림이 0.25초 넘게 오지 않으면 화면 갱신 때마다 직접 확인하는 방식으로 넘어간다. */
+let rvT=0,rvOn=false,loopId=0;
+function loop(){const id=++loopId;lastFrame=-1;rvT=performance.now();const rv=()=>{if(id!==loopId||!camOn)return;vid.requestVideoFrameCallback((n,m)=>{if(id!==loopId||!camOn)return;rvT=performance.now();rvOn=true;lastFrame=vid.currentTime;try{frame(m.captureTime||0)}finally{rv()}})};
+ const raf=()=>{if(id!==loopId||!camOn)return;const t=performance.now();if(t-rvT>250||!vid.requestVideoFrameCallback){if(vid.paused)vid.play().catch(()=>{});if(vid.readyState>=2&&(vid.currentTime!==lastFrame||t-pt>66)){lastFrame=vid.currentTime;frame(0)}}requestAnimationFrame(raf)};
+ if(vid.requestVideoFrameCallback)rv();requestAnimationFrame(raf)}
+let pt=0,detErr=0,detMsg='';
+function frame(cap){if(!camOn||!lm||!vid.videoWidth)return;const t0=performance.now();if(t0<=pt)return;const W=vid.videoWidth,H=vid.videoHeight,asp=W/H;let r;try{r=lm.detectForVideo(vid,t0);detErr=0}catch(e){detErr++;detMsg=String(e&&e.message||e).slice(0,120);if(detErr===10)swapEngine();if(detErr>60){sayM='손 인식이 실행되지 않아요. 이 화면을 캡처해 보내 주세요: '+mode+' '+detMsg;sayT=t0+3000}return}const t1=performance.now();if(mode==='GPU'&&!slowDone){if(t1-t0>110)slowN++;else if(slowN)slowN--;if(slowN>=6){slowDone=true;swapEngine()}}if(r.landmarks.length)noHand=-1e9;else{if(noHand<0&&noHand>-1e9)noHand=0;if(noHand===0)noHand=t0;else if(noHand>0&&t0-noHand>5000)swapEngine()}
  const dt=t0-pt;pt=t0;perf.fps+=.1*(1000/dt-perf.fps);perf.inf+=.1*(t1-t0-perf.inf);perf.n++;hands=r.landmarks.map((p,i)=>({w:M.wd(r.worldLandmarks[i]),im:M.px(p,asp)}));
- const o=F.step(hands,t0,S.sys,dt>45?0:30);holes=o.state;const old=sent;if(!cal){setNote(o.note,t0)}if(old!==sent&&ac){const done=performance.now(),out=((ac.outputLatency||ac.baseLatency||0)*1000)+3;perf.lat.push({x:done-(cap||t0)+out,cap:!!cap});if(perf.lat.length>200)perf.lat.shift()}
+ const o=F.step(hands,t0,S.sys);holes=o.state;const old=sent;if(!cal){setNote(o.note,t0)}if(old!==sent&&ac){const done=performance.now(),out=((ac.outputLatency||ac.baseLatency||0)*1000)+3;perf.lat.push({x:done-(cap||t0)+out,cap:!!cap});if(perf.lat.length>200)perf.lat.shift()}
  if(F.L===null||F.R===null)perf.lost++;if(cal)calFrame(t0);if(test)testFrame(t0);draw(W,H);ui()}
 /* ── 가상 리코더: 손바닥 기준틀에만 고정한다. 손가락 움직임은 악기 위치를 바꾸지 않는다 ── */
 const PI=[0,1,5,9,13,17];function pf(im){const G=M.imFrame(im);let x=0,y=0;for(const i of PI){x+=im[i][0]/6;y+=im[i][1]/6}return{...G,x,y}}
@@ -270,7 +303,7 @@ function calFrame(t){const c=cal,dt=Math.min(80,t-(c.last||t));c.last=t;if(!F.L|
  if(c.t>c.prep){c.S.push({state:st,feat:F.f,L:F.L.im,R:F.R.im});c.n++}
  if(c.t>c.prep+c.grab&&c.n>=6){c.i++;c.t=0;c.n=0;if(c.i>=c.seq.length)return calDone();showTask()}}
 function tipsOf(S){const T=Array.from({length:8},()=>[0,0,0]);for(const s of S){if(M.key(s.state)!=='11111111')continue;const l=pf(s.L),r=pf(s.R);[4,8,12,16].forEach((k,i)=>{const q=toPalm(l,s.L[k]);T[i][0]+=q[0];T[i][1]+=q[1];T[i][2]++});[8,12,16,20].forEach((k,i)=>{const q=toPalm(r,s.R[k]);T[i+4][0]+=q[0];T[i+4][1]+=q[1];T[i+4][2]++})}return T.map(a=>a[2]?[a[0]/a[2],a[1]/a[2]]:null)}
-function calDone(){const c=cal;cal=null;clearTimeout(gT);note={unknown:true};push();sm=null;if(c.quick&&model){M.reshift(model,c.S.map(s=>s.feat))}else{let m=M.calibrate(c.S);const q=M.quality(m);m.q=q;m.noHalf=!(q[0]&&Math.min(q[0].half,q[0].halfOpen)>=3);if(m.noHalf){const k=M.calibrate(c.S,{noHalf:true});m.holes[0]=k.holes[0]}m.tips=tipsOf(c.S);m.at=Date.now();model=m}
+function calDone(){const c=cal;cal=null;clearTimeout(gT);note={unknown:true};push();sm=null;if(c.quick&&model){M.reshift(model,c.S.map(s=>s.feat))}else{let m=M.calibrate(c.S);const q=M.quality(m);m.q=q;m.noHalf=!(q[0]&&Math.min(q[0].half,q[0].halfOpen)>=3);if(m.noHalf){const k=M.calibrate(c.S,{noHalf:true});m.holes[0]=k.holes[0];m.handL=k.handL}m.tips=tipsOf(c.S);m.at=Date.now();model=m}
  store.set('model',model);F=new M.Fingering(model,{assist:+S.assist});endTask();qual();if(c.quick)return say('재보정했어요.');
  const bad=model.q.map((x,i)=>!x||x.open<3?M.FN[i]:0).filter(Boolean);
  dialog(bad.length?`<h2>구별하기 어려운 손가락이 있어요</h2><p><b>${bad.join(', ')}</b>의 열림과 막힘이 카메라에 비슷하게 보입니다. 카메라를 더 왼쪽·더 낮게 옮기고 손가락을 더 높이 들어 다시 보정해 주세요.</p>`:model.noHalf?`<h2>보정 완료. 높은 음은 제한돼요</h2><p>지금 카메라 위치에서는 <b>엄지를 조금만 연 자세</b>를 믿을 만하게 구별하지 못합니다. 낮은 도부터 높은 레까지는 연주할 수 있어요.</p><p>카메라를 더 낮추고 다시 보정하거나, 설정에서 ‘엄지를 활짝 열어도 인정’ 보조를 켤 수 있습니다.</p>`:'<h2>보정 완료</h2><p>엄지 반개방까지 구별됩니다. 이제 운지를 짚고 소리를 내 보세요.</p>',[['다시 보정'],['연주하기','p']]).then(v=>v===0&&startCal())}
@@ -329,7 +362,7 @@ $('sysb').onclick=()=>setSys(S.sys==='german'?'baroque':'german');$('s_sys').onc
 $('b_cal').onclick=$('calb').onclick=()=>camOn?startCal():(tab('play'),camStart());$('b_quick').onclick=()=>model?camOn?startCal(true):say('먼저 카메라를 켜 주세요.')||tab('play'):tab('play');$('b_breath').onclick=askBreath;
 $('b_snd').onclick=async()=>{const o=$('sndout');o.textContent='확인 중…';try{await audio()}catch(e){return o.textContent='소리 엔진을 켜지 못했어요: '+e.message}const was=sent,mic=micOn;post({t:'src',v:'manual'});post({t:'note',kind:'note',f:783.99});post({t:'manual',v:1});const an=ac.createAnalyser();an.fftSize=2048;master.connect(an);await new Promise(r=>setTimeout(r,900));const d=new Float32Array(2048);an.getFloatTimeDomainData(d);const p=Math.max(...d.map(Math.abs));post({t:'manual',v:0});await new Promise(r=>setTimeout(r,200));if(mic)post({t:'src',v:'mic'});sent='';push();master.disconnect(an);
  o.textContent=(ac.state==='running'&&p>.02?'앱은 ‘솔’ 소리를 정상으로 내보냈어요. 안 들렸다면 음량 버튼, 무음 스위치, 블루투스 연결을 확인해 주세요.':'앱에서 소리가 나가지 않았어요. 이 문장을 캡처해 보내 주세요.')+` [${ac.state} ${p.toFixed(2)} ${ac.sampleRate} ${navigator.audioSession?navigator.audioSession.type:'-'}]`};
-let uq=0;function ui(){if(uq)return;uq=1;requestAnimationFrame(()=>{uq=0;const now=performance.now(),n=note;let m=now<sayT?sayM:'';const c=cal?'':coach(now)||songTick(now);m=m||c;if(!m&&camOn&&F&&!cal){if(!F.L&&!F.R)m='두 손을 리코더 잡듯이 화면 안에 올려 주세요';else if(!F.L)m='왼손이 보이지 않아요';else if(!F.R)m='오른손이 보이지 않아요';else if(!model)m='자세 보정을 먼저 해 주세요';else if(holes[0]===null)m='왼손 엄지를 확인할 수 없어 소리를 멈췄어요. 카메라를 더 낮게 두어 보세요';else if(holes.includes(null))m=M.FN[holes.indexOf(null)]+'가 잘 보이지 않아요'}
+let uq=0;function ui(){if(uq)return;uq=1;requestAnimationFrame(()=>{uq=0;const now=performance.now(),n=note;let m=now<sayT?sayM:'';const c=cal?'':coach(now)||songTick(now);m=m||c;if(!m&&camOn&&F&&!cal){if(!F.L&&!F.R)m='두 손을 리코더 잡듯이 화면 안에 올려 주세요';else if(!F.L)m='왼손이 보이지 않아요';else if(!F.R)m='오른손이 보이지 않아요';else if(!model)m='자세 보정을 먼저 해 주세요';else if(holes[0]===null)m='왼손 엄지를 확인할 수 없어요. 카메라를 더 낮게 두어 보세요';else if(holes.includes(null))m=M.FN[holes.indexOf(null)]+'가 잘 보이지 않아요'}
  const locked=ac&&ac.state!=='running';if((locked||dead)&&(manual||micOn||camOn))m='소리가 멈췄어요. 화면을 한 번 톡 눌러 주세요';
  if($('msg').textContent!==m)$('msg').textContent=m;$('bn').textContent=n&&n.note?M.koName(n.note):n&&n.unknown?'–':'없는 운지';$('bs').textContent=n&&n.note?(n.guide?'안내음':n.assist?'보조 인식':n.alt?'대체 운지':'')+(sounding()?' 소리 나는 중':''):n&&n.invalid?'실제 리코더 운지표에 없는 조합이에요':'';
  $('meter').firstElementChild.style.width=100*(micOn?breath.lvl:autoOn()?(sounding()?.6:0):manual*.62)+'%'})}
@@ -341,6 +374,6 @@ async function chime(){await audio();for(let n=0;n<40&&ac.state!=='running';n++)
 const diag=()=>`${ac?ac.state:'없음'} ${ac?ac.sampleRate:''} ${ac?ac.currentTime.toFixed(1):''} 길${outAlt} ${navigator.audioSession?navigator.audioSession.type:'-'} ${node?'엔진켜짐':'엔진없음'} ${(/OS (\d+_\d+)/.exec(navigator.userAgent)||[])[1]||''}`;
 async function start(){if(await dialog('<h2>모두의악기</h2><p>누르면 ‘도 미 솔’ 소리가 납니다.</p>',[['소리 켜고 시작','p']])!==0)return;let err='';const play=async()=>{try{await chime()}catch(e){err=e.message}};play();
  for(let k=0;k<3;k++){const v=await dialog(k<2?`<h2>${k?'이번에는 들렸나요?':'‘도 미 솔’이 들렸나요?'}</h2>`+(k?'<p>다른 방식으로 다시 냈어요. 음량 버튼을 올리고 블루투스 이어폰 연결도 확인해 주세요.</p>':''):`<h2>소리를 내지 못했어요</h2><p>이 화면을 캡처해 보내 주세요.</p><p><b>${esc(diag())} ${esc(err)}</b></p>`,k<2?[['안 들려요'],['들려요','p']]:[['닫기']]);if(v!==0||k===2){return}if(k===0){outAlt=outAlt?0:1;store.set('out',outAlt);try{await audio();connectOut()}catch(e){err=e.message}play()}}}
-window.__modu={get s(){return{holes,note,perf:stats(),model,cal,task,micOn,breath,ac,master}},set model(m){model=m;F=new M.Fingering(m,{assist:+S.assist})}};
+window.__modu={get s(){return{mode,detErr,detMsg,vid:[vid.videoWidth,vid.readyState,vid.paused,vid.currentTime],holes,note,perf:stats(),model,cal,task,micOn,breath,ac,master}},set model(m){model=m;F=new M.Fingering(m,{assist:+S.assist})}};
 setSys(S.sys);listRecs();weak();ui();idb('readonly',s=>s.getAll()).then(r=>{recs=(r||[]).sort((a,b)=>b.id-a.id);listRecs()}).catch(()=>{})
 if(!window.MODU_NOSTART)start()}</script></body></html>
