@@ -32,7 +32,7 @@ body.lit,body.lit #stage{background:#000}body.lit header{opacity:.45}body.lit #s
 <header><b>모두의악기</b><button class=g id=sysb>바로크식</button><button class=g id=recb>녹음</button></header>
 <main>
 <section id=play class=on>
- <div id=task><span id=taskc></span><div><b id=taskn></b><small id=taskt></small></div><button id=taskx>끝내기</button></div>
+ <div id=task><span id=taskc></span><div><b id=taskn></b><small id=taskt></small></div><button id=taskb hidden>다시</button><button id=taskx>끝내기</button></div>
  <div id=score></div>
  <div id=stage><video id=vid playsinline muted autoplay></video><canvas id=cv width=640 height=480 hidden></canvas><div id=pad></div><div id=big><b id=bn>도</b><span id=bs></span></div><div id=low><div id=msg role=status></div><div id=strip aria-hidden=true></div></div></div>
  <div id=bar><div id=meter><i></i></div><button class=p id=blow>누르는 동안 숨 불기</button><button class=p id=litb hidden>빛 리코더</button><button class=p id=camb>카메라로 연주</button><button class=g id=micb>마이크로 불기</button><button class=g id=calb hidden>내 손 배우기</button></div>
@@ -44,7 +44,7 @@ body.lit,body.lit #stage{background:#000}body.lit header{opacity:.45}body.lit #s
  <div class=row><label>운지 방식<select id=s_sys><option value=baroque>바로크식 (영국식)</option><option value=german>독일식 (저먼식)</option></select></label><label>카메라<select id=s_cam><option value=user>앞 카메라</option><option value=environment>뒤 카메라</option></select></label></div>
  <div class=row><label>음 범위<select id=s_full><option value=0>기본 음계: 도~높은 레 (정확함)</option><option value=1>반음·높은 음까지 (어려움)</option></select></label></div>
  <div class=row><label>높은 음 엄지<select id=s_assist><option value=0>실제 운지: 엄지를 조금만 열기</option><option value=1>보조: 엄지를 활짝 열어도 인정</option></select></label><label>비브라토<select id=s_vib><option value=2>버튼으로 불 때만 자동 (기본)</option><option value=1>항상 자동</option><option value=0>끄기</option></select></label></div>
- <div class=row><button id=b_cal>내 손 배우기 (약 50초)</button><button id=b_quick>간편 재보정 (3초)</button><button id=b_breath>호흡 보정 (9초)</button></div>
+ <div class=row><button id=b_cal>내 손 배우기</button><button id=b_quick>간편 재보정 (3초)</button><button id=b_breath>호흡 보정 (9초)</button></div>
  <h2>소리 확인</h2><div class=row><button id=b_snd>시험 소리 내기</button></div><div id=sndout></div>
  <h2>인식 상태</h2><div id=qual></div>
  <h2>성능</h2><div id=perf class=note>카메라를 켜면 측정값이 나옵니다.</div>
@@ -414,7 +414,7 @@ let pt=0,detErr=0,detMsg='';
 function frame(cap){if(!camOn||!vid.videoWidth)return;const t0=performance.now();if(t0<=pt)return;if(lit)return litFrame(cap,t0);if(!lm)return;const W=vid.videoWidth,H=vid.videoHeight,asp=W/H;let r;try{r=lm.detectForVideo(vid,t0);detErr=0}catch(e){detErr++;detMsg=String(e&&e.message||e).slice(0,120);if(detErr===10)swapEngine();if(detErr>60){sayM='손 인식이 실행되지 않아요. 이 화면을 캡처해 보내 주세요: '+mode+' '+detMsg;sayT=t0+3000}return}const t1=performance.now();if(mode==='GPU'&&!slowDone){if(t1-t0>110)slowN++;else if(slowN)slowN--;if(slowN>=6){slowDone=true;swapEngine()}}if(r.landmarks.length)noHand=-1e9;else{if(noHand<0&&noHand>-1e9)noHand=0;if(noHand===0)noHand=t0;else if(noHand>0&&t0-noHand>5000)swapEngine()}
  const dt=t0-pt;pt=t0;perf.fps+=.1*(1000/dt-perf.fps);perf.inf+=.1*(t1-t0-perf.inf);perf.n++;hands=r.landmarks.map((p,i)=>({w:M.wd(r.worldLandmarks[i]),im:M.px(p,asp)}));
  const o=F.step(hands,t0,S.sys);F.last=o.note;holes=o.state;const old=sent;if(!cal){setNote(o.note,t0)}if(old!==sent&&ac){const done=performance.now(),out=((ac.outputLatency||ac.baseLatency||0)*1000)+3;perf.lat.push({x:done-(cap||t0)+out,cap:!!cap});if(perf.lat.length>200)perf.lat.shift()}
- if(F.L===null||F.R===null)perf.lost++;if(cal)calFrame(t0);if(test)testFrame(t0);draw(W,H);ui()}
+ if(F.L===null||F.R===null)perf.lost++;if(cal&&!(cal.wait>t0))calFrame(t0);if(test)testFrame(t0);draw(W,H);ui()}
 /* ── 가상 리코더: 손바닥 기준틀에만 고정한다. 손가락 움직임은 악기 위치를 바꾸지 않는다 ── */
 const PI=[0,1,5,9,13,17];function pf(im){const G=M.imFrame(im);let x=0,y=0;for(const i of PI){x+=im[i][0]/6;y+=im[i][1]/6}return{...G,x,y}}
 const toPalm=(f,p)=>{const x=(p[0]-f.x)/f.s,y=(p[1]-f.y)/f.s;return[x*f.c+y*f.k,-x*f.k+y*f.c]},fromPalm=(f,q)=>[f.x+f.s*(q[0]*f.c-q[1]*f.k),f.y+f.s*(q[0]*f.k+q[1]*f.c)];let sm=null;
@@ -432,22 +432,42 @@ function draw(W,H){const st=$('stage'),cw=Math.round(st.clientWidth*Math.min(2,d
  cx.restore();if(F.swap)cx.scale(-1,1);[[L,[4,8,12,16],0],[R,[8,12,16,20],4]].forEach(([h,t,o])=>h&&t.forEach((k,i)=>{const p=h.im[k],v=holes[o+i];cx.beginPath();cx.arc(p[0]*H,p[1]*H,4,0,7);cx.fillStyle=v===null?'#e8452f':v===1?'#8fe0d2':'#fff';cx.fill()}));cx.restore()}
 /* ── 자세 보정: 실제 음계를 짚으면서 사람마다 다른 손을 배운다 ── */
 const CALN=['C4','D4','E4','F4','G4','A4','B4','C5','C#5','D5','C4','E5','F5','G5','A5','B5','C6','A#4','F#4','D5','D#5','C4'];let cal=null;
-const BASE=['C4','D4','E4','F4','G4','A4','B4','C5','D5'],MIX=['G4','B4','C5','A4','D5','F4','C4','E4','D4'];let bag=[],record=[];
+const BASE=['C4','D4','E4','F4','G4','A4','B4','C5','D5'],MIX=['D5','C5','B4','A4','G4','F4','E4','D4','C4'];let bag=[],record=[];
 async function startCal(quick){if(lit){tab('play');endTask();return litLearn()}if(!camOn)return say('먼저 악기 화면에서 카메라를 켜 주세요.');tab('play');endTask();
- if(await dialog(quick?'<h2>모든 구멍을 막는 자세로 3초</h2><p>카메라 위치가 조금 달라졌을 때 씁니다. 많이 옮겼다면 내 손 배우기를 다시 해 주세요.</p>':'<h2>앱이 내 손을 배울 차례예요</h2><p>사람마다 손이 달라서 이 과정이 있어야 의도한 음이 납니다. 약 50초 걸려요.</p><p>그림대로 짚어 주세요. 검은 원은 손가락을 <b>내리고</b>, 흰 원은 <b>확실히 들기</b>. 왼손이 위, 오른손이 아래입니다.</p>',[['나중에'],['시작','p']])!==1)return;
- F=new M.Fingering(null,{basic:!S.full});if(!quick){bag=[];record=[]}cal={quick,phase:1,i:0,t:0,seq:quick?['C4']:S.full?CALN:BASE,S:[],last:0,prep:quick?1200:1000,grab:quick?1500:650,n:0};showTask()}
+ if(await dialog(quick?'<h2>모든 구멍을 막는 자세로 3초</h2><p>카메라 위치가 조금 달라졌을 때 씁니다. 많이 옮겼다면 내 손 배우기를 다시 해 주세요.</p>':'<h2>앱이 내 손을 배울 차례예요</h2><p>사람마다 손이 달라서 한 음씩 배웁니다. <b>“도, 해 보세요”</b> 하고 말로 알려 드릴게요.</p><p>손 모양을 만들고 <b>가만히 멈추면</b> 그때 배우고, 배운 음을 들려준 뒤 다음으로 넘어갑니다. 서두르지 않아도 돼요.</p><p> 검은 원은 손가락을 <b>내리고</b>, 흰 원은 <b>확실히 들기</b>. 왼손이 위, 오른손이 아래입니다.</p>',[['나중에'],['시작','p']])!==1)return;
+ F=new M.Fingering(null,{basic:!S.full});if(!quick){bag=[];record=[];calLog=[]}speak(quick?'':'시작할게요');cal={quick,phase:1,i:0,t:0,seq:quick?['C4']:S.full?CALN:BASE,S:[],last:0,prep:quick?1200:1000,grab:quick?1500:650,n:0};showTask()}
 const fit=()=>{const m=M.calibrate(bag);const q=M.quality(m);m.q=q;m.noHalf=!S.full||!(q[0]&&Math.min(q[0].half||0,q[0].halfOpen||0)>=3);if(m.noHalf&&S.full){const k=M.calibrate(bag,{noHalf:true});m.holes[0]=k.holes[0];m.handL=k.handL}m.tips=tipsOf(bag);return m};
 let gT=0;function guide(n){/* 보정 중에는 지금 짚을 음을 짧게 들려준다(연주가 아니라 안내음) */clearTimeout(gT);note={note:n,guide:true};push();gT=setTimeout(()=>{if(cal){note={unknown:true};push()}},700)}
-function calFrame(t){const c=cal,dt=Math.min(80,t-(c.last||t));c.last=t;if(!F.L||!F.R){sayM='두 손이 모두 보이게 해 주세요';sayT=t+300;return}c.t+=dt;const st=toSt(M.DB[S.sys][c.seq[c.i]][0]);
- if(c.t>c.prep){c.S.push({state:st,feat:F.f,L:F.L,R:F.R});c.n++}
- if(c.phase===3){/* 확인 단계: 앱이 읽은 음과 보여 준 음을 비교하고, 틀리면 그 표본을 더 배운다 */if(c.t>c.prep){c.hit=(c.hit||0)+(F.last&&F.last.note===c.seq[c.i]?1:0)}}
- if(c.t>c.prep+c.grab&&c.n>=6){if(c.phase===3){const ok=c.hit/c.n>=.6;c.res.push({n:c.seq[c.i],ok,as:F.last&&F.last.note||null});if(!ok||!c.re)bag.push(...c.S);c.hit=0;c.S=[]}
-  c.i++;c.t=0;c.n=0;if(c.i>=c.seq.length)return calNext();showTask()}}
+/* 말로 안내 */
+let spk=0;function speak(t){try{const y=window.speechSynthesis;if(!y)return false;y.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.05;const v=y.getVoices().find(v=>/^ko/i.test(v.lang));if(v)u.voice=v;y.speak(u);spk=performance.now();return true}catch{return false}}
+/* 앞 음에서 무엇을 바꾸면 되는지 */
+const FS=i=>M.FN[i].replace('새끼손가락','새끼');
+function howTo(prev,n){const b=toSt(M.DB[S.sys][n][0]);if(!prev)return b.every(v=>v===1)?'구멍을 모두 막으세요':'그림대로 짚으세요';const a=toSt(M.DB[S.sys][prev][0]),up=[],dn=[];b.forEach((v,i)=>{if(v!==a[i])(v===1?dn:v===0?up:up).push(FS(i))});if(up.length+dn.length>4)return'그림대로 짚으세요';const j=l=>l.map((x,i)=>i&&x.slice(0,3)===l[i-1].slice(0,3)?x.slice(4):x).join(', ');return up.length&&dn.length?`${j(up)}는 들고, ${j(dn)}는 내리세요`:up.length?`${j(up)}를 드세요`:dn.length?`${j(dn)}를 내리세요`:'그대로 계세요'}
+const calPrev=c=>c.i?c.seq[c.i-1]:null;
+function calAsk(c){const n=c.seq[c.i];c.how=howTo(calPrev(c),n);c.t=0;c.W=[];c.G=[];c.hit=0;c.ok=0;c.nag=0;c.lost=0;if(!speak(`${M.koName(n)}, 해 보세요. ${c.phase===3?'':c.how}`))guide(n)}
+/* 손 크기를 1로 본 손가락 끝 8개의 자리(손 전체가 움직이는 것은 무시) */
+const tipv=()=>{const l=pf(F.L.im),r=pf(F.R.im);return[4,8,12,16].map(k=>toPalm(l,F.L.im[k])).concat([8,12,16,20].map(k=>toPalm(r,F.R.im[k])))};
+const avg=A=>A[0].map((_,i)=>[A.reduce((s,a)=>s+a[i][0],0)/A.length,A.reduce((s,a)=>s+a[i][1],0)/A.length]);
+const gap=(a,b,i)=>Math.hypot(a[i][0]-b[i][0],a[i][1]-b[i][1]);
+function calFrame(t){const c=cal,dt=Math.min(250,t-(c.last||t));c.last=t;if(!c.W)calAsk(c);c.t+=dt;const n=c.seq[c.i],st=toSt(M.DB[S.sys][n][0]);
+ if(!F.L||!F.R){c.lost+=dt;c.W=[];c.G=[];c.hit=0;const m=!F.L&&!F.R?'두 손이 안 보여요. 카메라에 손을 비춰 주세요':`${F.L?'오른손이':'왼손이'} 안 보여요. 조금 옮겨 주세요`;sayM=m;sayT=t+300;if(c.lost>2500&&t-spk>6000)speak(m);return}
+ const v=tipv();c.W.push([t,v]);while(c.W.length>2&&t-c.W[0][0]>600)c.W.shift();const A=c.W.map(x=>x[1]),h=A.length>>1;let mv=9;if(A.length>=4&&t-c.W[0][0]>350){const p=avg(A.slice(0,h)),q=avg(A.slice(h));mv=0;for(let i=0;i<8;i++)mv=Math.max(mv,gap(p,q,i))}
+ /* 오래 못 멈추면 손떨림이 큰 사람으로 보고 기준을 조금씩 늦춘다 */const lim=.14*(1+Math.max(0,c.t-4000)/4000),still=mv<lim,min=c.i||c.phase===3?1500:3000;
+ if(c.t<min){sayM=`${M.koName(n)} — ${c.how}`;sayT=t+300;return}
+ if(!still){c.G=[];c.hit=0;sayM=`${M.koName(n)} — ${c.how}`;sayT=t+300;return}
+ /* 바뀌어야 할 손가락이 정말 바뀌었나(앞 음 모양 그대로 배우는 것을 막는다) */
+ const pv=calPrev(c);if(c.ref&&pv&&c.refn===pv&&c.phase<3){const a=toSt(M.DB[S.sys][pv][0]),ch=st.map((x,i)=>x!==a[i]?i:-1).filter(i=>i>=0),now=avg(A);const d=Math.max(0,...ch.map(i=>gap(now,c.ref,i)));c.diff=d;if(ch.length&&d<.1&&c.t<14000){c.G=[];sayM=`아직 ‘${M.koName(pv)}’ 모양으로 보여요. ${c.how}`;sayT=t+300;if(c.t>5000&&t-spk>5000)speak(c.how);return}}
+ sayM='좋아요, 그대로…';sayT=t+300;c.G.push({state:st,feat:F.f,L:F.L,R:F.R,v});c.g0=c.G.length===1?t:c.g0;if(F.last&&F.last.note===n)c.hit++;
+ if(t-c.g0<800||c.G.length<6)return;
+ const g=c.G.map(({v,...x})=>x);c.ref=avg(c.G.map(x=>x.v));c.refn=n;calLog.push({p:c.phase,n,ms:Math.round(c.t),lost:Math.round(c.lost),mv:+mv.toFixed(3),d:c.diff===undefined?null:+c.diff.toFixed(3),as:F.last&&F.last.note||null});c.diff=undefined;
+ if(c.phase===3){const ok=c.hit/c.G.length>=.6;c.res.push({n,ok,as:F.last&&F.last.note||null});if(!ok||!c.re)bag.push(...g)}else c.S.push(...g);
+ guide(n);c.i++;c.W=null;c.last=0;if(c.i>=c.seq.length)return calNext();/* 배운 음을 들려준 다음에 다음 음을 부른다 */const k=c;cal.wait=t+900;showTask()}
+let calLog=[];
 async function calNext(){const c=cal;if(c.quick)return calDone();
- if(c.phase===1){bag.push(...c.S);cal=null;showTask();await dialog('<h2>좋아요. 손을 한 번 내렸다가</h2><p>다시 리코더를 잡듯이 올려 주세요. 손을 새로 들 때마다 조금씩 달라지는 자세까지 배웁니다.</p>',[['다시 올렸어요','p']]);if(!camOn)return;cal={...c,phase:2,i:0,t:0,n:0,last:0,S:[],seq:S.full?CALN:MIX};showTask();return}
- if(c.phase===2){bag.push(...c.S);cal=null;say('배우는 중…',4000);await wait(60);model=fit();store.set('model',model);tips=model.tips.map((p,i)=>p?p.slice():MODU_TIPS[i].slice());F=new M.Fingering(model,{assist:+S.assist,basic:!S.full});cal={...c,phase:3,i:0,t:0,n:0,last:0,S:[],res:[],hit:0,prep:900,grab:500,seq:BASE};showTask();return}
+ if(c.phase===1){bag.push(...c.S);cal=null;showTask();await wait(900);speak('좋아요. 손을 한 번 내렸다가 다시 올려 주세요');await dialog('<h2>좋아요. 손을 한 번 내렸다가</h2><p>다시 리코더를 잡듯이 올려 주세요. 손을 새로 들 때마다 조금씩 달라지는 자세까지 배웁니다.</p>',[['다시 올렸어요','p']]);if(!camOn)return;cal={...c,W:null,ref:null,wait:0,phase:2,i:0,t:0,n:0,last:0,S:[],seq:S.full?CALN:MIX};showTask();return}
+ if(c.phase===2){bag.push(...c.S);cal=null;say('배우는 중…',4000);await wait(60);model=fit();store.set('model',model);tips=model.tips.map((p,i)=>p?p.slice():MODU_TIPS[i].slice());F=new M.Fingering(model,{assist:+S.assist,basic:!S.full});cal={...c,W:null,ref:null,wait:0,phase:3,i:0,t:0,n:0,last:0,S:[],res:[],hit:0,prep:900,grab:500,seq:BASE};showTask();return}
  const bad=c.res.filter(r=>!r.ok);record.push(c.res);if(bad.length){cal=null;say('틀린 음을 더 배우는 중…',4000);await wait(60);model=fit();store.set('model',model);F=new M.Fingering(model,{assist:+S.assist,basic:!S.full})}
- if(bad.length&&(c.re||0)<2){cal={...c,re:(c.re||0)+1,i:0,t:0,n:0,last:0,S:[],res:[],hit:0,seq:bad.map(b=>b.n).flatMap(n=>[n,n==='C4'?'G4':'C4']).slice(0,10)};showTask();return}
+ if(bad.length&&(c.re||0)<2){cal={...c,W:null,ref:null,wait:0,re:(c.re||0)+1,i:0,t:0,n:0,last:0,S:[],res:[],hit:0,seq:bad.map(b=>b.n).flatMap(n=>[n,n==='C4'?'G4':'C4']).slice(0,10)};showTask();return}
  cal=c;calDone()}
 function tipsOf(S){const T=Array.from({length:8},()=>[0,0,0]);for(const s of S){if(M.key(s.state)!=='11111111')continue;const l=pf(s.L.im),r=pf(s.R.im);[4,8,12,16].forEach((k,i)=>{const q=toPalm(l,s.L.im[k]);T[i][0]+=q[0];T[i][1]+=q[1];T[i][2]++});[8,12,16,20].forEach((k,i)=>{const q=toPalm(r,s.R.im[k]);T[i+4][0]+=q[0];T[i+4][1]+=q[1];T[i+4][2]++})}return T.map(a=>a[2]?[a[0]/a[2],a[1]/a[2]]:null)}
 function calDone(){const c=cal;cal=null;clearTimeout(gT);note={unknown:true};push();sm=null;if(c.quick){model=model||{v:5,holes:Array(8).fill(null),tn:null,noHalf:true};model.tn=M.mixTune(model.tn,M.tuneShift(c.S,model.tn))}
@@ -455,7 +475,7 @@ function calDone(){const c=cal;cal=null;clearTimeout(gT);note={unknown:true};pus
  const R=c.res,bad=R.filter(r=>!r.ok),first=record[0]||R,f0=first.filter(r=>r.ok).length;
  dialog(bad.length?`<h2>아직 헷갈리는 음이 있어요</h2><p>${bad.map(b=>`<b>${M.koName(b.n)}</b>${b.as&&b.as!==b.n?`(앱에는 ${M.koName(b.as)}로 보임)`:''}`).join(', ')}</p><p>손가락을 더 높이 들고, 휴대폰을 왼쪽 앞 낮은 곳으로 옮긴 뒤 다시 해 보세요. 그래도 안 되면 기록 파일을 보내 주세요. 손가락 관절 위치 숫자만 들어 있고 영상은 없습니다.</p>`:`<h2>내 손을 다 배웠어요</h2><p>${f0<first.length?`${first.length}개 음 중 처음에는 ${f0}개를 맞혔고, 틀린 음은 다시 배워 지금은 맞힙니다.`:`${first.length}개 음을 모두 맞혔습니다.`} 이제 연주해 보세요.</p>`,bad.length?[['기록 파일 보내기'],['다시 배우기'],['연주하기','p']]:[['기록 파일 보내기'],['연주하기','p']]).then(v=>{if(v===0)sendRecord();else if(bad.length&&v===1)startCal()})}
 /* 원하는 사람만: 관절 좌표 숫자를 파일로 내보낸다. 자동 전송은 없다 */
-async function sendRecord(){const r=p=>p.map(v=>+v.toFixed(3)),h=x=>x&&{w:x.w.map(p=>p.map(v=>+v.toFixed(4))),im:x.im.map(r)};const data={v:5,at:new Date().toString(),ua:navigator.userAgent,sys:S.sys,cam:S.cam,size:[vid.videoWidth,vid.videoHeight],swap:!!(F&&F.swap),perf:stats(),mode,checks:record,samples:bag.filter((_,i)=>i%3===0).map(s=>({k:M.key(s.state),L:h(s.L),R:h(s.R)}))};
+async function sendRecord(){const r=p=>p.map(v=>+v.toFixed(3)),h=x=>x&&{w:x.w.map(p=>p.map(v=>+v.toFixed(4))),im:x.im.map(r)};const data={v:5,at:new Date().toString(),ua:navigator.userAgent,sys:S.sys,cam:S.cam,size:[vid.videoWidth,vid.videoHeight],swap:!!(F&&F.swap),perf:stats(),mode,checks:record,steps:calLog,samples:bag.filter((_,i)=>i%3===0).map(s=>({k:M.key(s.state),L:h(s.L),R:h(s.R)}))};
  const b=new Blob([JSON.stringify(data)],{type:'application/json'}),f=new File([b],'modu-record.json',{type:'application/json'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='modu-record.json';l.click();say('기록 파일을 내려받았어요. 대화창에 첨부해 주세요.',6000)}
 function qual(){const e=$('qual');if(!model||!model.q)return e.innerHTML='<div class=note>아직 자세 보정을 하지 않았어요.</div>';e.innerHTML='<table><tr><th>손가락</th><th>열림과 막힘 구별</th></tr>'+model.q.map((q,i)=>{const d=q?q.open:0;return`<tr><td>${M.FN[i]}</td><td>${d>=5?'잘 됨':d>=3?'보통':'어려움'} (분리도 ${d.toFixed(1)})</td></tr>`}).join('')+`<tr><td>엄지 반개방</td><td>${model.noHalf?'구별 어려움':'구별됨'} (분리도 ${Math.min(model.q[0]?.half||0,model.q[0]?.halfOpen||0).toFixed(1)})</td></tr></table>`}
 /* ── 호흡 보정 ── */
@@ -468,8 +488,9 @@ const L=[['첫 소리: 시 라 솔',['B4','A4','G4','A4','B4','G4']],['왼손 �
 $('lessons').innerHTML=L.map((l,i)=>`<button data-l=${i}><span>${l[0]}<br><small>${l[1].map(n=>M.koName(n).replace('높은 ','')).join(' ')}</small></span></button>`).join('');$('lessons').onclick=e=>{const b=e.target.closest('[data-l]');if(b)lesson(L[b.dataset.l][0],L[b.dataset.l][1])};
 const range=seq=>{if(F)F.o.basic=!S.full&&seq.every(n=>BASE.includes(n))};let task=null;function lesson(name,seq){range(seq);tab('play');task={kind:'lesson',name,seq,i:0,ok:0,since:performance.now(),errs:[]};next()}
 function next(){const T=task;T.n=T.seq[T.i];T.target=toSt(M.DB[S.sys][T.n][0]);T.ok=0;T.since=performance.now();T.bad=0;showTask();drawPad()}
-function showTask(){const x=cal?{n:cal.seq[cal.i],a:`${['','내 손 배우기 1/2','내 손 배우기 2/2',cal.re?'틀린 음 다시 배우기':'맞게 배웠는지 확인'][cal.phase]} · ${cal.i+1} / ${cal.seq.length}`,b:'그림대로 짚고 잠시 멈추세요'}:test?{n:test.seq[test.i],a:`인식 시험 ${test.i+1} / ${test.seq.length}`,b:'그림대로 짚고 멈추세요'}:task&&task.kind==='lesson'?{n:task.n,a:`${task.name} · ${task.i+1} / ${task.seq.length}`,b:''}:null;$('task').classList.toggle('on',!!x);if(cal)guide(cal.seq[cal.i]);if(!x)return;$('taskc').innerHTML=dots(toSt(M.DB[S.sys][x.n][0]));$('taskn').textContent=M.koName(x.n);$('taskt').textContent=x.a+(x.b?' · '+x.b:'')}
-function endTask(){range([]);task=null;test=null;$('score').classList.remove('on');stopBack();showTask();drawPad()}$('taskx').onclick=()=>{cal=null;endTask();ui()};
+function showTask(){const x=cal?{n:cal.seq[cal.i],a:`${['','내 손 배우기 1/2','내 손 배우기 2/2',cal.re?'틀린 음 다시 배우기':'맞게 배웠는지 확인'][cal.phase]} · ${cal.i+1} / ${cal.seq.length}`,b:'모양을 만들고 멈추면 배워요'}:test?{n:test.seq[test.i],a:`인식 시험 ${test.i+1} / ${test.seq.length}`,b:'그림대로 짚고 멈추세요'}:task&&task.kind==='lesson'?{n:task.n,a:`${task.name} · ${task.i+1} / ${task.seq.length}`,b:''}:null;$('task').classList.toggle('on',!!x);$('taskb').hidden=!cal;if(!x)return;$('taskc').innerHTML=dots(toSt(M.DB[S.sys][x.n][0]));$('taskn').textContent=M.koName(x.n);$('taskt').textContent=x.a+(x.b?' · '+x.b:'')}
+function endTask(){range([]);task=null;test=null;$('score').classList.remove('on');stopBack();showTask();drawPad()}$('taskx').onclick=async()=>{const c=cal;cal=null;endTask();ui();if(c&&!c.quick){bag.push(...c.S);const v=await dialog('<h2>학습을 멈췄어요</h2><p>잘 안 됐다면 여기까지의 기록 파일을 보내 주세요. 손가락 위치 숫자만 들어 있고 영상은 없습니다.</p>',[['닫기'],['기록 파일 보내기','p']]);if(v===1)sendRecord()}};
+$('taskb').onclick=()=>{const c=cal;if(!c)return;if(c.i){c.i--;const k=M.key(toSt(M.DB[S.sys][c.seq[c.i]][0]));c.S=c.S.filter(x=>M.key(x.state)!==k);if(c.phase===3)c.res.pop()}c.W=null;c.ref=null;c.wait=0;showTask()};
 function same(st){const a=M.DB[S.sys][task.n];return a.some(f=>M.key(st)===f)||note&&note.assist&&note.note===task.n}
 function coach(now){const T=task;if(!T||T.kind!=='lesson')return'';const st=holes;if(same(st)){if(!sounding()){T.ok=0;return handAuto||micOn?'운지가 맞아요. 이제 숨을 불어 보세요':'운지가 맞아요. 소리를 켜 주세요'}if(!T.ok){T.ok=now;timing(T,now)}if(now-T.ok>450){T.i++;if(T.i>=T.seq.length){const n=T.name;endTask();say(`‘${n}’ 완료! 잘했어요.`,5000);weak();return''}T.prevn=T.n;next();return''}return T.tip||'좋아요, 그대로 길게'}
  T.ok=0;const A=M.advise(M.DB[S.sys][T.n][0],st),un=A.filter(a=>a.kind==='unseen');if(un.length)return un[0].t+' (연주 실수로 세지 않아요)';if(now-T.since<700)return'';if(now-T.since>2500&&!T.bad&&T.prevn){T.bad=1;const k=T.prevn+'>'+T.n;(trans[k]=trans[k]||{n:0,bad:0}).bad++}return A[0]?A[0].t:''}
@@ -527,6 +548,6 @@ async function start(){if(await dialog('<h2>모두의악기</h2><p>누르면 ‘
  for(let k=0;k<3;k++){const v=await dialog(k<2?`<h2>${k?'이번에는 들렸나요?':'‘도 미 솔’이 들렸나요?'}</h2>`+(k?'<p>다른 방식으로 다시 냈어요. 음량 버튼을 올리고 블루투스 이어폰 연결도 확인해 주세요.</p>':''):`<h2>소리를 내지 못했어요</h2><p>이 화면을 캡처해 보내 주세요.</p><p><b>${esc(diag())} ${esc(err)}</b></p>`,k<2?[['안 들려요'],['들려요','p']]:[['닫기']]);if(v!==0||k===2){if(v===1)pick();return}if(k===0){outAlt=outAlt?0:1;store.set('out',outAlt);try{await audio();connectOut()}catch(e){err=e.message}play()}}}
 const pick=()=>camStart();
 $('b_lit').onclick=()=>{tab('play');if(!lit)litStart()};
-window.__modu={get lit(){return lit},litStart,get s(){return{mode,detErr,detMsg,vid:[vid.videoWidth,vid.readyState,vid.paused,vid.currentTime],holes,note,perf:stats(),model,cal,task,micOn,breath,ac,master}},set model(m){model=m;F=new M.Fingering(m,{assist:+S.assist,basic:!S.full})}};
+window.__modu={get lit(){return lit},get steps(){return calLog},litStart,get s(){return{mode,detErr,detMsg,vid:[vid.videoWidth,vid.readyState,vid.paused,vid.currentTime],holes,note,perf:stats(),model,cal,task,micOn,breath,ac,master}},set model(m){model=m;F=new M.Fingering(m,{assist:+S.assist,basic:!S.full})}};
 setSys(S.sys);listRecs();weak();ui();idb('readonly',s=>s.getAll()).then(r=>{recs=(r||[]).sort((a,b)=>b.id-a.id);listRecs()}).catch(()=>{})
 if(!window.MODU_NOSTART)start()}</script></body></html>
