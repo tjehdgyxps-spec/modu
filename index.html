@@ -35,7 +35,7 @@ body.lit,body.lit #stage{background:#000}body.lit header{opacity:.45}body.lit #s
  <div id=task><span id=taskc></span><div><b id=taskn></b><small id=taskt></small></div><button id=taskx>끝내기</button></div>
  <div id=score></div>
  <div id=stage><video id=vid playsinline muted autoplay></video><canvas id=cv width=640 height=480 hidden></canvas><div id=pad></div><div id=big><b id=bn>도</b><span id=bs></span></div><div id=low><div id=msg role=status></div><div id=strip aria-hidden=true></div></div></div>
- <div id=bar><div id=meter><i></i></div><button class=p id=blow>누르는 동안 숨 불기</button><button class=p id=litb>빛 리코더</button><button class=g id=camb>맨손으로</button><button class=g id=micb>마이크로 불기</button><button class=g id=calb hidden>내 손 배우기</button></div>
+ <div id=bar><div id=meter><i></i></div><button class=p id=blow>누르는 동안 숨 불기</button><button class=p id=litb hidden>빛 리코더</button><button class=p id=camb>카메라로 연주</button><button class=g id=micb>마이크로 불기</button><button class=g id=calb hidden>내 손 배우기</button></div>
 </section>
 <section id=practice class=page><h1>연습</h1><p>정확한 운지로 소리를 내면 다음으로 넘어갑니다.</p><div class=list id=lessons></div><h2>자주 막히는 전환</h2><div id=weak class=list></div></section>
 <section id=songs class=page><h1>악보</h1><div class=row><label>방식<select id=smode><option value=wait>맞을 때까지 기다리기</option><option value=tempo>박자에 맞춰 연주(점수)</option></select></label><label>빠르기<select id=tempo><option>60</option><option selected>80</option><option>100</option><option>120</option></select></label><label>반주<select id=back><option value=1>화음 반주</option><option value=click>메트로놈만</option><option value=0>없음</option></select></label></div><div class=list id=songl></div><p><small>모두 저작권 보호 기간이 끝난 곡입니다. 반주는 박자에 맞춰 연주할 때 나오고, 멜로디는 들려주지 않습니다.</small></p></section>
@@ -49,6 +49,7 @@ body.lit,body.lit #stage{background:#000}body.lit header{opacity:.45}body.lit #s
  <h2>인식 상태</h2><div id=qual></div>
  <h2>성능</h2><div id=perf class=note>카메라를 켜면 측정값이 나옵니다.</div>
  <h2>인식 시험</h2><p>화면에 나오는 운지 24개를 짚으면 음별·손가락별 정확도를 실제로 측정합니다.</p><div class=row><button id=b_test>시험 시작</button><button id=b_copy>결과 복사</button></div><div id=testout></div>
+ <h2>실험 기능</h2><p>종이관을 만들어 쓰는 빛 리코더입니다. 맨손 연주에는 필요 없어요.</p><div class=row><button id=b_lit>빛 리코더 열기</button></div>
  <h2>개인정보</h2><p>카메라 영상과 마이크 소리는 이 기기 안에서만 처리하고 어디에도 보내지 않습니다. 녹음 파일도 이 브라우저에만 저장됩니다.</p></section>
 </main>
 <nav id=nav><button data-t=play aria-current=true>악기</button><button data-t=practice>연습</button><button data-t=songs>악보</button><button data-t=mine>내 연주</button><button data-t=set>설정</button></nav>
@@ -363,7 +364,7 @@ async function litStart(skip){if(!navigator.mediaDevices)return denied('카메�
  if(camOn)camStop();try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60,min:15}}})}catch(e){return denied('카메라',e)}
  vid.srcObject=stream;await vid.play();stream.getVideoTracks()[0].onended=()=>{camStop();say('카메라 연결이 끊겼어요. 다시 켜 주세요.')};
  camOn=true;handAuto=true;perf.lat=[];const c=document.createElement('canvas');c.width=c.height=LIGHT.N;lit={cv:c,x:c.getContext('2d',{willReadFrequently:true}),I:new Float32Array(LIGHT.N**2),T:null,acc:null,n:0,prev:null,t0:performance.now(),tip:'',bad:0,hold:0};
- src();blowLabel();holes=Array(8).fill(null);note={unknown:true};push();$('pad').innerHTML='';cv.hidden=false;document.body.classList.add('lit');$('litb').textContent='빛 리코더 끄기';$('camb').hidden=true;$('calb').hidden=false;$('calb').textContent='다시 맞추기';
+ src();blowLabel();holes=Array(8).fill(null);note={unknown:true};push();$('pad').innerHTML='';cv.hidden=false;document.body.classList.add('lit');$('litb').hidden=false;$('litb').textContent='빛 리코더 끄기';$('camb').hidden=true;$('calb').hidden=false;$('calb').textContent='다시 맞추기';
  F={L:{},R:{},h:Array.from({length:8},()=>({changedAt:0})),o:{},swap:false};try{wl=await navigator.wakeLock.request('screen')}catch{}loop()}
 function litLearn(){if(!lit)return;lit.T=null;lit.acc=null;lit.n=0;lit.prev=null;lit.t0=performance.now();lit.tip='';holes=Array(8).fill(null);setNote({unknown:true})}
 /* 모두 뗀 장면 4장을 평균해 자리를 찾고, 두 번 연속 같은 자리가 나오면 확정 */
@@ -390,7 +391,7 @@ async function camStart(){if(!navigator.mediaDevices)return denied('카메라');
  camOn=true;handAuto=true;src();blowLabel();holes=Array(8).fill(null);note={unknown:true};push();$('pad').innerHTML='';cv.hidden=false;$('camb').textContent='카메라 끄기';$('litb').hidden=true;$('calb').hidden=false;
  if(!lm){say('손 인식 엔진을 준비하는 중…',6e4);try{lm=await loadMP()}catch(e){camStop();return say('손 인식 엔진을 켜지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.',8000)}sayT=0}
  F=new M.Fingering(model,{assist:+S.assist,basic:!S.full});loop();if(!model)startCal()}
-function camStop(){camOn=false;if(lit){lit=null;F=null;document.body.classList.remove('lit');$('litb').textContent='빛 리코더';$('camb').hidden=false;$('calb').textContent='내 손 배우기';try{wl&&wl.release()}catch{}wl=null}else $('litb').hidden=false;src();blowLabel();cal=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cv.hidden=true;$('camb').textContent='맨손으로';$('calb').hidden=true;holes=Array(8).fill(1);setNote(M.lookup(S.sys,holes));drawPad();ui()}
+function camStop(){camOn=false;if(lit){lit=null;F=null;document.body.classList.remove('lit');$('litb').hidden=true;$('camb').hidden=false;$('calb').textContent='내 손 배우기';try{wl&&wl.release()}catch{}wl=null}src();blowLabel();cal=null;stream?.getTracks().forEach(t=>t.stop());stream=null;cv.hidden=true;$('camb').textContent='카메라로 연주';$('calb').hidden=true;holes=Array(8).fill(1);setNote(M.lookup(S.sys,holes));drawPad();ui()}
 async function loadMP(){/* 손 인식 엔진과 모델은 파일 안에 들어 있다. 네트워크를 쓰지 않는다. */
  const PT=window.MODU_PARTS;if(!PT&&!document.getElementById('eng-model'))throw Error('no engine');let got=0;const raw=async id=>{if(!PT)return(await fetch('data:application/octet-stream;base64,'+document.getElementById(id).textContent.trim())).blob();/* 주소로 연 경우: 같은 사이트의 조각 파일을 받아 합친다 */
   return new Blob(await Promise.all(PT.files[id].map(async f=>{const r=await fetch(f);if(!r.ok)throw Error(f+' '+r.status);const c=[],rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);got+=value.length;say('손 인식 엔진을 받는 중… '+Math.min(99,Math.round(100*got/PT.bytes))+'%',6e4)}return new Blob(c)})))};
@@ -524,7 +525,8 @@ async function chime(){await audio();for(let n=0;n<40&&ac.state!=='running';n++)
 const diag=()=>`${ac?ac.state:'없음'} ${ac?ac.sampleRate:''} ${ac?ac.currentTime.toFixed(1):''} 길${outAlt} ${navigator.audioSession?navigator.audioSession.type:'-'} ${node?'엔진켜짐':'엔진없음'} ${(/OS (\d+_\d+)/.exec(navigator.userAgent)||[])[1]||''}`;
 async function start(){if(await dialog('<h2>모두의악기</h2><p>누르면 ‘도 미 솔’ 소리가 납니다.</p>',[['소리 켜고 시작','p']])!==0)return;let err='';const play=async()=>{try{await chime()}catch(e){err=e.message}};play();
  for(let k=0;k<3;k++){const v=await dialog(k<2?`<h2>${k?'이번에는 들렸나요?':'‘도 미 솔’이 들렸나요?'}</h2>`+(k?'<p>다른 방식으로 다시 냈어요. 음량 버튼을 올리고 블루투스 이어폰 연결도 확인해 주세요.</p>':''):`<h2>소리를 내지 못했어요</h2><p>이 화면을 캡처해 보내 주세요.</p><p><b>${esc(diag())} ${esc(err)}</b></p>`,k<2?[['안 들려요'],['들려요','p']]:[['닫기']]);if(v!==0||k===2){if(v===1)pick();return}if(k===0){outAlt=outAlt?0:1;store.set('out',outAlt);try{await audio();connectOut()}catch(e){err=e.message}play()}}}
-async function pick(){const v=await dialog('<h2>어떻게 연주할까요?</h2><p><b>빛 리코더</b>는 종이 한 장을 말아 구멍을 손가락으로 직접 막는 방식입니다. 손 떨림과 배경에 영향을 받지 않아 가장 정확해요.</p>',[['화면을 눌러서'],['빛 리코더','p']]);if(v===1)litStart()}
+const pick=()=>camStart();
+$('b_lit').onclick=()=>{tab('play');if(!lit)litStart()};
 window.__modu={get lit(){return lit},litStart,get s(){return{mode,detErr,detMsg,vid:[vid.videoWidth,vid.readyState,vid.paused,vid.currentTime],holes,note,perf:stats(),model,cal,task,micOn,breath,ac,master}},set model(m){model=m;F=new M.Fingering(m,{assist:+S.assist,basic:!S.full})}};
 setSys(S.sys);listRecs();weak();ui();idb('readonly',s=>s.getAll()).then(r=>{recs=(r||[]).sort((a,b)=>b.id-a.id);listRecs()}).catch(()=>{})
 if(!window.MODU_NOSTART)start()}</script></body></html>
